@@ -134,8 +134,8 @@ function scrap(){
 function about(edit){
   let img=db.aboutImg||'';
   const shown=()=>src(db.aboutLocal&&db.aboutFor===img?db.aboutLocal:img);
-  app.innerHTML=`<div class="about"><div class="foto">${shown()?`<img id="pv" alt="foto penulis" src="${shown()}">`:owner()?'<img id="pv" alt="" hidden>':''}
-  ${edit?'<label for="af">Foto kamu</label><input type="file" id="af" accept="image/*">':''}</div>
+  app.innerHTML=`<div class="about">${shown()||edit?`<div class="foto">${shown()?`<img id="pv" alt="foto penulis" src="${shown()}">`:'<img id="pv" alt="" hidden>'}
+  ${edit?'<label for="af">Foto kamu</label><input type="file" id="af" accept="image/*">':''}</div>`:''}
   <div class="teks"><h1>tentang aku</h1>${edit?'<textarea id="ab" class="body" rows="10"></textarea>':`<article><p>${esc(db.about)}</p></article>`}
   ${owner()?`<div class="bar"><button class="on" id="ed">${edit?'simpan':'edit'}</button></div>`:''}</div></div>`;
   if(edit){$('#ab').value=db.about;$('#af').onchange=e=>e.target.files[0]&&readImage(e.target.files[0],d=>{img=d;$('#pv').src=d;$('#pv').hidden=false})}
