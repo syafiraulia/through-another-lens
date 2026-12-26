@@ -1,6 +1,6 @@
 # through another lens
 
-Blog diary statis: beranda, baca, papanku, tulis, scrapbook, quote clip.
+Blog diary. Tulisan yang diterbitkan disimpan di `posts.json` dan `images/`, bisa dibaca siapa saja.
+Draft, scrapbook, dan kutipan hanya ada di browser perangkat penulis.
 
-Semua yang ditulis lewat web ini disimpan **hanya di browser perangkat itu** (localStorage).
-Tidak terunggah ke GitHub dan tidak terlihat orang lain. Pakai "unduh cadangan" secara rutin.
+Catatan: tulisan yang sudah dihapus masih bisa ditemukan di riwayat Git repo publik ini.

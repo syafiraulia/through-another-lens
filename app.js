@@ -1,7 +1,7 @@
 const KEY='throughAnotherLens.v1';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const today=()=>new Date().toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
-const seed={posts:[{id:'contoh',title:'waktu chat belum dibalas',sub:'Sepuluh menit yang rasanya seperti putus.',body:'Pesanku terkirim jam delapan. Sepuluh menit kemudian, di kepalaku kita sudah putus.\n\nTernyata dia cuma lagi nyetir.',img:'',status:'terbit',date:'26 Des 2026'}],
+const seed={posts:[],
 quotes:[{id:'q1',text:'rasa takutnya nyata, ceritanya belum tentu.'}],pieces:[],
 about:'Hai, aku [nama penamu]. Aku menulis tentang perasaan yang datang terlalu besar, dan cara aku belajar menemaninya.'};
 let db;
@@ -10,25 +10,76 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}cat
 const $=s=>document.querySelector(s);
 const app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const src=s=>/^data:image\//.test(s||'')?esc(s):'';
+const src=s=>/^(data:image\/|images\/[a-z0-9]+\.jpg$)/.test(s||'')?esc(s):'';
+const REPO='syafiraulia/through-another-lens',TKEY=KEY+'.token';
+let token='';try{token=localStorage.getItem(TKEY)||''}catch(e){}
+const owner=()=>!!token||db.posts.some(p=>!p.online)||db.pieces.length>0;
+async function gh(path,opt={}){
+  const r=await fetch('https://api.github.com/repos/'+REPO+path,{cache:'no-store',...opt,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github.raw+json',...opt.headers}});
+  if(!r.ok){const e=new Error('GitHub '+r.status);e.status=r.status;throw e}
+  return r;
+}
+const b64=t=>{const u=new TextEncoder().encode(t);let o='';for(let i=0;i<u.length;i+=32768)o+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(o)};
+async function getFile(path){
+  try{const meta=await (await gh('/contents/'+path,{headers:{Accept:'application/vnd.github+json'}})).json();
+    const text=await (await gh('/contents/'+path)).text();return {sha:meta.sha,text}}
+  catch(e){if(e.status===404)return {sha:undefined,text:''};throw e}
+}
+const putFile=(path,content,sha,message)=>gh('/contents/'+path,{method:'PUT',headers:{Accept:'application/vnd.github+json'},body:JSON.stringify({message,content,sha})});
+async function loadOnline(){
+  if(token){const f=await getFile('posts.json');return f.text?JSON.parse(f.text):{posts:[],about:''}}
+  const r=await fetch('posts.json?t='+Date.now());return r.ok?r.json():{posts:[],about:''};
+}
+async function changeOnline(fn){
+  const f=await getFile('posts.json');const data=f.text?JSON.parse(f.text):{posts:[],about:''};
+  fn(data);await putFile('posts.json',b64(JSON.stringify(data,null,1)),f.sha,'Perbarui tulisan');
+}
+async function publish(p){
+  if(p.img.startsWith('data:')){const path='images/'+uid()+'.jpg';await putFile(path,p.img.split(',')[1],undefined,'Tambah gambar');p.localImg=p.img;p.img=path}
+  const {online,localImg,...clean}=p;
+  await changeOnline(d=>{const i=d.posts.findIndex(x=>x.id===p.id);if(i<0)d.posts.unshift(clean);else d.posts[i]=clean});
+  p.online=true;
+}
+const unpublish=id=>changeOnline(d=>{d.posts=d.posts.filter(x=>x.id!==id)});
+async function sync(){
+  try{const d=await loadOnline();const ids=new Set(d.posts.map(p=>p.id));
+    db.posts=[...db.posts.filter(p=>!ids.has(p.id)&&!p.online),...d.posts.map(p=>({...p,online:true}))];
+    if(d.about)db.about=d.about;
+    try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}
+  }catch(e){if(token)alert('Belum bisa mengambil tulisan online. Cek koneksi atau token.')}
+}
+const picture=p=>src(p.localImg||p.img);
+function kunci(){
+  app.innerHTML=`<div class="form"><h1>pintu penulis</h1>${line}<p class="serif">Tempel token GitHub di sini supaya bisa menerbitkan dari HP ini. Jangan pernah bagikan token ke siapa pun.</p>
+  <label for="tk">Token</label><input type="text" id="tk" autocomplete="off" autocapitalize="off" style="-webkit-text-security:disc">
+  <div class="bar"><button class="on" id="in">masuk</button>${token?'<button id="out">keluar dari HP ini</button>':''}</div></div>`;
+  $('#in').onclick=async()=>{const old=token;token=$('#tk').value.trim();if(!token){token=old;return}
+    try{const r=await (await gh('',{headers:{Accept:'application/vnd.github+json'}})).json();if(!r.permissions||!r.permissions.push)throw 0;
+      localStorage.setItem(TKEY,token);await sync();alert('Berhasil masuk.');location.hash='#/papan';chrome()}
+    catch(e){token=old;alert('Token tidak diterima. Cek lagi repo dan izinnya.')}};
+  if(token)$('#out').onclick=()=>{localStorage.removeItem(TKEY);token='';chrome();location.hash='#/'};
+}
+const chrome=()=>{$('a[href="#/papan"]').hidden=!owner()};
 const line='<span class="line"></span>';
 function readImage(file,cb){const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height));const c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.8))};i.src=r.result};r.readAsDataURL(file)}
 
 function home(){
   app.innerHTML=`<h1>catatan dari kepala yang ramai</h1>${line}<p class="serif">Tentang perasaan, hubungan, dan belajar pelan-pelan.</p>`+
-  db.posts.filter(p=>p.status==='terbit').map(p=>`<a class="row" href="#/baca/${p.id}"><div><h2>${esc(p.title)}</h2><div class="serif">${esc(p.sub)}</div><small>${esc(p.date)}</small></div>${p.img?`<img src="${src(p.img)}" alt="">`:''}</a>`).join('');
+  db.posts.filter(p=>p.status==='terbit').map(p=>`<a class="row" href="#/baca/${p.id}"><div><h2>${esc(p.title)}</h2><div class="serif">${esc(p.sub)}</div><small>${esc(p.date)}</small></div>${p.img?`<img src="${picture(p)}" alt="">`:''}</a>`).join('')+(db.posts.some(p=>p.status==='terbit')?'':'<p class="serif">Belum ada tulisan.</p>');
 }
 function read(id){
   const p=db.posts.find(x=>x.id===id); if(!p) return home();
   app.innerHTML=`<article><h1>${esc(p.title)}</h1><div class="serif">${esc(p.sub)}</div><small>${esc(p.date)} · ${p.status==='draft'?'draft':'terbit'}</small>
-  <div class="bar"><a class="btn" href="#/tulis/${p.id}" style="display:inline-flex;align-items:center;text-decoration:none">edit</a><button id="del">hapus</button></div>
-  ${p.img?`<img src="${src(p.img)}" alt="">`:''}<p>${esc(p.body)}</p></article>`;
-  $('#del').onclick=()=>{if(confirm('Hapus tulisan ini?')){db.posts=db.posts.filter(x=>x!==p);save();location.hash='#/papan'}};
+  ${owner()?`<div class="bar"><a class="btn" href="#/tulis/${p.id}" style="display:inline-flex;align-items:center;text-decoration:none">edit</a><button id="del">hapus</button></div>`:''}
+  ${p.img?`<img src="${picture(p)}" alt="">`:''}<p>${esc(p.body)}</p></article>`;
+  if(owner())$('#del').onclick=async()=>{if(!confirm('Hapus tulisan ini?'))return;
+    if(p.online){if(!token)return alert('Masuk dulu di pintu penulis.');try{await unpublish(p.id)}catch(e){return alert('Gagal menghapus online. Coba lagi.')}}
+    db.posts=db.posts.filter(x=>x.id!==p.id);save();location.hash='#/papan'};
 }
 function tabs(on){return `<div class="bar">${[['papan','papan'],['tulis','tulis'],['scrapbook','scrapbook'],['quote','quote clip']].map(([k,l])=>`<button class="${k===on?'on':''}" onclick="location.hash='#/${k}'">${l}</button>`).join('')}</div>`}
 function board(){
   app.innerHTML=tabs('papan')+`<h2>papan through another lensku</h2>${line}<div class="masonry" style="margin-top:18px">${
-  db.posts.map(p=>`<div class="pin"><a href="#/baca/${p.id}" style="text-decoration:none">${p.img?`<img src="${src(p.img)}" alt="">`:''}<h2>${esc(p.title)}</h2></a><small>${p.status==='draft'?'draft':'terbit'}</small></div>`).join('')+
+  db.posts.map(p=>`<div class="pin"><a href="#/baca/${p.id}" style="text-decoration:none">${p.img?`<img src="${picture(p)}" alt="">`:''}<h2>${esc(p.title)}</h2></a><small>${p.status==='draft'?'draft':'terbit'}</small></div>`).join('')+
   db.quotes.map(q=>`<div class="pin"><div class="quote">${esc(q.text)}</div><div class="bar"><button data-e="${q.id}">edit</button><button data-d="${q.id}">hapus</button></div></div>`).join('')}</div>
   <div class="bar"><button id="exp">unduh cadangan</button><label class="btn" style="margin:0;display:inline-flex;align-items:center">pulihkan cadangan<input id="imp" type="file" accept=".json" hidden></label></div>`;
   app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(confirm('Hapus kutipan?')){db.quotes=db.quotes.filter(q=>q.id!==b.dataset.d);save();board()}});
@@ -38,11 +89,18 @@ function board(){
 }
 function write(id){
   const old=db.posts.find(x=>x.id===id); let img=old?old.img:'';
-  app.innerHTML=(old?'':tabs('tulis'))+`<div class="form"><label for="t">Judul</label><input type="text" class="title" id="t"><label for="s">Kalimat pembuka</label><input type="text" id="s"><label for="b">Cerita</label><textarea class="body" id="b" rows="12"></textarea><label for="f">Gambar sampul</label><input type="file" id="f" accept="image/*"><img id="pv" alt="" src="${src(img)}" ${img?'':'hidden'}>
+  app.innerHTML=(old?'':tabs('tulis'))+`<div class="form"><label for="t">Judul</label><input type="text" class="title" id="t"><label for="s">Kalimat pembuka</label><input type="text" id="s"><label for="b">Cerita</label><textarea class="body" id="b" rows="12"></textarea><label for="f">Gambar sampul</label><input type="file" id="f" accept="image/*"><img id="pv" alt="" src="${old?picture(old):''}" ${img?'':'hidden'}>
   <div class="bar"><button id="dr">simpan di laci draft</button><button class="on" id="pb">terbitkan</button></div></div>`;
   $('#t').value=old?old.title:'';$('#s').value=old?old.sub:'';$('#b').value=old?old.body:'';
   $('#f').onchange=e=>e.target.files[0]&&readImage(e.target.files[0],d=>{img=d;$('#pv').src=d;$('#pv').hidden=false});
-  const go=status=>{const p={id:old?old.id:uid(),title:$('#t').value||'tanpa judul',sub:$('#s').value,body:$('#b').value,img,status,date:old?old.date:today()};
+  const go=async status=>{
+    const p={id:old?old.id:uid(),title:$('#t').value||'tanpa judul',sub:$('#s').value,body:$('#b').value,img,status,date:old?old.date:today(),online:!!(old&&old.online)};
+    if(old&&img===old.img&&old.localImg)p.localImg=old.localImg;
+    if((status==='terbit'||p.online)&&!token){alert('Masuk dulu di pintu penulis supaya bisa online.');return}
+    if(status==='terbit'&&!confirm('Ini akan bisa dibaca SEMUA orang. Nama dan detail orang lain sudah disamarkan?'))return;
+    const btns=[$('#dr'),$('#pb')];btns.forEach(x=>x.disabled=true);
+    try{if(status==='terbit')await publish(p);else if(p.online){await unpublish(p.id);p.online=false}}
+    catch(e){btns.forEach(x=>x.disabled=false);alert('Gagal terhubung ke GitHub. Tulisanmu masih ada di layar ini, coba lagi.');return}
     const before=db.posts;db.posts=old?before.map(x=>x.id===p.id?p:x):[p,...before];if(save())location.hash='#/baca/'+p.id;else db.posts=before};
   $('#dr').onclick=()=>go('draft');$('#pb').onclick=()=>go('terbit');
 }
@@ -73,9 +131,12 @@ function scrap(){
   draw();
 }
 function about(edit){
-  app.innerHTML=`<div class="form"><h1>tentang aku</h1>${line}${edit?'<textarea id="ab" class="body" rows="8"></textarea>':`<article><p>${esc(db.about)}</p></article>`}<div class="bar"><button id="ed">${edit?'simpan':'edit'}</button></div></div>`;
+  app.innerHTML=`<div class="form"><h1>tentang aku</h1>${line}${edit?'<textarea id="ab" class="body" rows="8"></textarea>':`<article><p>${esc(db.about)}</p></article>`}${owner()?`<div class="bar"><button id="ed">${edit?'simpan':'edit'}</button></div>`:''}</div>`;
   if(edit)$('#ab').value=db.about;
-  $('#ed').onclick=()=>{if(edit){db.about=$('#ab').value;save()}about(!edit)};
+  if(owner())$('#ed').onclick=async()=>{if(edit){const v=$('#ab').value;
+    if(token){try{await changeOnline(d=>{d.about=v})}catch(e){return alert('Gagal menyimpan online. Coba lagi.')}}
+    db.about=v;save()}about(!edit)};
 }
-function route(){const [r,id]=location.hash.slice(2).split('/');({baca:()=>read(id),papan:board,tulis:()=>write(id),quote:()=>clip(id),scrapbook:scrap,tentang:()=>about(false)}[r]||home)();scrollTo(0,0)}
+function route(){const [r,id]=location.hash.slice(2).split('/');({baca:()=>read(id),papan:board,tulis:()=>write(id),quote:()=>clip(id),scrapbook:scrap,tentang:()=>about(false),kunci}[r]||home)();chrome();scrollTo(0,0)}
 addEventListener('hashchange',route);route();
+sync().then(()=>{if(!/^#\/(tulis|quote|scrapbook|kunci)/.test(location.hash))route()});
