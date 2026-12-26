@@ -38,3 +38,9 @@ label{display:block;margin:14px 0 6px}
 .note{background:#fff3b0;padding:18px 14px;box-shadow:0 6px 14px #0002}
 .tape{background:#ecdc9c;height:30px;opacity:.9}
 .star{color:#9a9da6;font:60px/1 serif;text-align:center}
+.about{display:flex;flex-wrap:wrap;gap:40px;justify-content:center;align-items:flex-start;padding-top:40px}
+.foto{flex:1 1 260px;max-width:360px}
+.foto img{width:100%;display:block}
+.foto:empty{display:none}
+.teks{flex:1 1 300px;max-width:460px}
+.teks h1{margin:0 0 16px;transform:rotate(-3deg)}

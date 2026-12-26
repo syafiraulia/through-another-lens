@@ -45,6 +45,7 @@ async function sync(){
   try{const d=await loadOnline();const ids=new Set(d.posts.map(p=>p.id));
     db.posts=[...db.posts.filter(p=>!ids.has(p.id)&&!p.online),...d.posts.map(p=>({...p,online:true}))];
     if(d.about)db.about=d.about;
+    if(d.aboutImg)db.aboutImg=d.aboutImg;
     try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}
   }catch(e){if(token)alert('Belum bisa mengambil tulisan online. Cek koneksi atau token.')}
 }
@@ -131,11 +132,23 @@ function scrap(){
   draw();
 }
 function about(edit){
-  app.innerHTML=`<div class="form"><h1>tentang aku</h1>${line}${edit?'<textarea id="ab" class="body" rows="8"></textarea>':`<article><p>${esc(db.about)}</p></article>`}${owner()?`<div class="bar"><button id="ed">${edit?'simpan':'edit'}</button></div>`:''}</div>`;
-  if(edit)$('#ab').value=db.about;
-  if(owner())$('#ed').onclick=async()=>{if(edit){const v=$('#ab').value;
-    if(token){try{await changeOnline(d=>{d.about=v})}catch(e){return alert('Gagal menyimpan online. Coba lagi.')}}
-    db.about=v;save()}about(!edit)};
+  let img=db.aboutImg||'';
+  const shown=()=>src(db.aboutLocal&&db.aboutFor===img?db.aboutLocal:img);
+  app.innerHTML=`<div class="about"><div class="foto">${shown()?`<img id="pv" alt="foto penulis" src="${shown()}">`:owner()?'<img id="pv" alt="" hidden>':''}
+  ${edit?'<label for="af">Foto kamu</label><input type="file" id="af" accept="image/*">':''}</div>
+  <div class="teks"><h1>tentang aku</h1>${edit?'<textarea id="ab" class="body" rows="10"></textarea>':`<article><p>${esc(db.about)}</p></article>`}
+  ${owner()?`<div class="bar"><button class="on" id="ed">${edit?'simpan':'edit'}</button></div>`:''}</div></div>`;
+  if(edit){$('#ab').value=db.about;$('#af').onchange=e=>e.target.files[0]&&readImage(e.target.files[0],d=>{img=d;$('#pv').src=d;$('#pv').hidden=false})}
+  if(owner())$('#ed').onclick=async()=>{
+    if(!edit)return about(true);
+    const text=$('#ab').value;let path=img,local=db.aboutLocal||'';const btn=$('#ed');btn.disabled=true;
+    if(token){try{
+      if(path.startsWith('data:')){local=path;path='images/'+uid()+'.jpg';await putFile(path,local.split(',')[1],undefined,'Tambah foto tentang aku')}
+      await changeOnline(d=>{d.about=text;d.aboutImg=path});
+    }catch(e){btn.disabled=false;return alert('Gagal menyimpan online. Coba lagi.')}}
+    Object.assign(db,{about:text,aboutImg:path,aboutLocal:local,aboutFor:path});
+    if(save())about(false);
+  };
 }
 function route(){const [r,id]=location.hash.slice(2).split('/');({baca:()=>read(id),papan:board,tulis:()=>write(id),quote:()=>clip(id),scrapbook:scrap,tentang:()=>about(false),kunci}[r]||home)();chrome();scrollTo(0,0)}
 addEventListener('hashchange',route);route();
