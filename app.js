@@ -95,9 +95,16 @@ function book(id){
     const old=db.books;db.books=o?old.map(x=>x===o?b:x):[...old,b];if(save())location.hash='#/rak';else db.books=old};
 }
 function about(edit){
-  app.innerHTML=`<div class="form"><h1>tentang aku</h1>${line}${edit?'<textarea id="ab" class="body" rows="8"></textarea>':`<article>${db.aboutPhoto?`<img src="${src(db.aboutPhoto)}" alt="">`:''}<p>${esc(db.about)}</p></article>`}<div class="bar"><button id="ed">${edit?'simpan':'edit'}</button></div></div>`;
-  if(edit)$('#ab').value=db.about;
-  $('#ed').onclick=()=>{if(edit){db.about=$('#ab').value;save()}about(!edit)};
+  let photo=db.aboutPhoto||'';
+  const img=`<img id="ap" alt="foto aku" src="${src(photo)}" ${src(photo)?'':'hidden'}>`;
+  app.innerHTML=`<div class="about ${src(photo)||edit?'':'solo'}">${src(photo)||edit?`<div>${img}${edit?'<label for="af">Foto</label><input type="file" id="af" accept="image/*"><div class="bar"><button id="ax">hapus foto</button></div>':''}</div>`:''}<div><h1>tentang aku</h1>${line}${edit?'<textarea id="ab" class="body" rows="10"></textarea>':`<article><p>${esc(db.about)}</p></article>`}<div class="bar"><button id="ed">${edit?'simpan':'edit'}</button></div></div></div>`;
+  if(edit){
+    $('#ab').value=db.about;
+    const show=()=>{$('#ap').src=photo;$('#ap').hidden=!photo};
+    $('#af').onchange=e=>e.target.files[0]&&readImage(e.target.files[0],d=>{photo=d;show()});
+    $('#ax').onclick=()=>{photo='';$('#af').value='';show()};
+  }
+  $('#ed').onclick=()=>{if(edit){db.about=$('#ab').value;db.aboutPhoto=photo;save()}about(!edit)};
 }
 const THEME={name:'through another lens',hd:'#fefaec',lc:'#6f98b8',bg:'#ffffff',fg:'#191919',ac:'#191919',fh:'Crayon',fb:'Inter'};
 function applyTheme(){const t={...THEME,...db.theme},r=document.documentElement.style;

@@ -112,3 +112,12 @@ header{background:var(--hd);box-shadow:0 0 0 100vmax var(--hd)}header .logo{colo
 /* hanya editor yang melihat alat edit */
 body:not(.editor) #app .bar,body:not(.editor) .pin .x,body:not(.editor) a[href="#/tampilan"]{display:none!important}
 body.loading #app{visibility:hidden}
+
+/* tentang aku */
+.about{display:grid;grid-template-columns:1fr 1fr;gap:54px;align-items:start;max-width:860px;margin:48px auto 0}
+.about>div{min-width:0}
+.about img{width:100%;display:block}
+.about h1{margin-top:0}
+.about article{margin:24px 0 0}
+.about.solo{display:block;max-width:680px}
+@media(max-width:760px){.about{grid-template-columns:1fr;gap:24px;margin-top:24px}}
