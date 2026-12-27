@@ -55,8 +55,8 @@ function write(id){
 }
 function clip(id){
   const old=db.quotes.find(q=>q.id===id);
-  app.innerHTML=tabs('quote')+`<div class="form"><label for="q">Kutipan</label><textarea id="q" rows="4"></textarea><div class="quote" id="pv" style="margin:16px 0"></div><button class="on" id="ok">tempel ke papan</button></div>`;
-  const q=$('#q');q.value=old?old.text:'';const show=()=>$('#pv').textContent=q.value;q.oninput=show;show();
+  app.innerHTML=tabs('quote')+`<div class="form"><label for="kt">Kutipan</label><textarea id="kt" rows="4"></textarea><div class="quote" id="pv" style="margin:16px 0"></div><button class="on" id="ok">tempel ke papan</button></div>`;
+  const q=$('#kt');q.value=old?old.text:'';const show=()=>$('#pv').textContent=q.value;q.oninput=show;show();
   $('#ok').onclick=()=>{if(!q.value.trim())return;if(old)old.text=q.value;else db.quotes.unshift({id:uid(),text:q.value});if(save())location.hash='#/papan'};
 }
 const COLORS=['#e8641e','#2fa84f','#1d1d1d','#1f35c4','#cfccb8','#e79bb0'];
