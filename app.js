@@ -29,6 +29,28 @@ function read(id){
   $('#del').onclick=()=>{if(confirm('Hapus tulisan ini?')){db.posts=db.posts.filter(x=>x!==p);save();location.hash='#/papan'}};
 }
 function tabs(on){return `<div class="bar">${[['papan','beranda'],['tulis','tulis'],['quote','quote clip']].map(([k,l])=>`<button class="${k===on?'on':''}" onclick="location.hash='#/${k}'">${l}</button>`).join('')}</div>`}
+let arranging=false;
+// urutan disimpan di theme supaya ikut tersimpan ke server
+function arrange(){
+  const grid=app.querySelector('.masonry');
+  const ids=[...db.pins,...db.posts,...db.quotes].map(x=>x.id), order=db.theme?.order||[];
+  [...grid.children].map((el,i)=>(el.dataset.id=ids[i],el)).sort((a,b)=>order.indexOf(a.dataset.id)-order.indexOf(b.dataset.id)).forEach(el=>grid.append(el));
+  grid.insertAdjacentHTML('beforebegin',`<div class="bar"><button id="atur" class="${arranging?'on':''}">${arranging?'selesai atur':'atur posisi'}</button></div>`);
+  $('#atur').onclick=()=>{arranging=!arranging;board()};
+  if(!arranging||!document.body.classList.contains('editor'))return;
+  grid.classList.add('arranging');
+  const keep=()=>{db.theme={...db.theme,order:[...grid.children].map(el=>el.dataset.id)};save()};
+  let drag;
+  [...grid.children].forEach(el=>{
+    el.draggable=true;
+    el.insertAdjacentHTML('beforeend','<div class="bar"><button data-m="-1" aria-label="geser ke depan">←</button><button data-m="1" aria-label="geser ke belakang">→</button></div>');
+    el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const n=b.dataset.m<0?el.previousElementSibling:el.nextElementSibling;if(!n)return;b.dataset.m<0?n.before(el):n.after(el);keep()});
+    el.ondragstart=e=>{drag=el;e.dataTransfer.setData('text/plain',el.dataset.id)};
+    el.ondragover=e=>{e.preventDefault();if(!drag||drag===el)return;const after=drag.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING;after?el.after(drag):el.before(drag)};
+    el.ondrop=e=>e.preventDefault();
+    el.ondragend=()=>{drag=null;keep()};
+  });
+}
 function board(){
   app.innerHTML=tabs('papan')+`<h2>papan through another lensku</h2>${line}<div class="bar"><label class="btn file">+ pin gambar<input id="pin" type="file" accept="image/*" hidden></label></div><div class="masonry">${
   db.pins.map(x=>`<div class="pin"><img src="${src(x.img)}" alt="pin"><button class="x" data-p="${x.id}">hapus</button></div>`).join('')+
@@ -37,6 +59,7 @@ function board(){
   <div class="bar"><button id="exp">unduh cadangan</button><label class="btn" style="margin:0;display:inline-flex;align-items:center">pulihkan cadangan<input id="imp" type="file" accept=".json" hidden></label></div>`;
   app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(confirm('Hapus kutipan?')){db.quotes=db.quotes.filter(q=>q.id!==b.dataset.d);save();board()}});
   app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{location.hash='#/quote/'+b.dataset.e});
+  arrange();
   $('#pin').onchange=e=>{const f=e.target.files[0];if(f)readImage(f,d=>{db.pins.unshift({id:uid(),img:d});if(!save())db.pins.shift();board()})};
   app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{if(confirm('Hapus pin?')){db.pins=db.pins.filter(x=>x.id!==b.dataset.p);save();board()}});
   $('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='cadangan-through-another-lens.json';a.click()};
@@ -125,7 +148,7 @@ function look(){
   $('#up').oninput=null;$('#up').onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>6e5){e.target.value='';e.target.insertAdjacentHTML('afterend','<small>File terlalu besar, maksimal 600 KB.</small>');return}const r=new FileReader();r.onload=()=>{db.theme={...db.theme,ff:r.result,fc:''};applyTheme();customFont();logoFont();save()};r.readAsDataURL(f)};
   $('#fh').addEventListener('input',()=>{delete db.theme.ff;delete db.theme.fc;$('#fc').value='';applyTheme();customFont();logoFont();save()});
   $('#sv').onclick=()=>{if(save())$('#sv').textContent='tersimpan ✓'};
-  $('#rs').onclick=()=>{delete db.theme;save();applyTheme();look()};
+  $('#rs').onclick=()=>{const order=db.theme?.order;db.theme=order?{order}:{};save();applyTheme();look()};
 }
 let editing=false;
 const home0=home;

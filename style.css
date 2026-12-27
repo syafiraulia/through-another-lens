@@ -132,3 +132,8 @@ article.post{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:
 .post p.sub{color:#666}
 article.post.solo{display:block;max-width:600px}
 @media(max-width:760px){article.post{grid-template-columns:minmax(0,1fr);gap:24px;margin-top:24px}.post figure{position:static}}
+
+/* papan: urut kiri ke kanan */
+.masonry{columns:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:0 14px;align-items:start}
+.arranging .pin{cursor:grab}
+.arranging .pin a,.arranging .pin img{pointer-events:none}
