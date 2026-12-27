@@ -61,7 +61,7 @@ function clip(id){
 }
 const COLORS=['#e8641e','#2fa84f','#1d1d1d','#1f35c4','#cfccb8','#e79bb0'];
 function shelf(){
-  app.innerHTML=`<h1>rak buku</h1><p>Klik punggung buku untuk menariknya keluar.</p><div class="shelf"><div class="books">${db.books.map((b,i)=>`<button class="bk" data-i="${i}" aria-label="${esc(b.title)}" style="--c:${COLORS[b.color%6]||COLORS[0]}"><span class="spine">${esc(b.title)}</span><span class="cover">${b.img?`<img src="${src(b.img)}" alt="">`:`<b>${esc(b.title)}</b><i>${esc(b.author)}</i>`}</span></button>`).join('')}</div></div><div id="info" aria-live="polite"></div><div class="bar mid"><a class="btn file" href="#/buku">+ tambah buku</a></div>`;
+  app.innerHTML=`<h1>rak buku</h1><p>Klik punggung buku untuk menariknya keluar.</p><div class="shelf"><div class="books">${db.books.map((b,i)=>`<button class="bk" data-i="${i}" aria-label="${esc(b.title)}" style="--c:${COLORS[b.color%6]||COLORS[0]}"><span class="spine" ${src(b.sp)?`style="background:url(${src(b.sp)}) center/100% 100%"`:''}>${src(b.sp)?'':esc(b.title)}</span><span class="cover">${b.img?`<img src="${src(b.img)}" alt="">`:`<b>${esc(b.title)}</b><i>${esc(b.author)}</i>`}</span></button>`).join('')}</div></div><div id="info" aria-live="polite"></div><div class="bar mid"><a class="btn file" href="#/buku">+ tambah buku</a></div>`;
   const all=app.querySelectorAll('.bk');
   all.forEach(el=>el.onclick=()=>{const open=!el.classList.contains('open');all.forEach(x=>x.classList.remove('open'));const b=db.books[el.dataset.i],n=$('#info');
     if(!open){n.innerHTML='';return}el.classList.add('open');
@@ -70,11 +70,12 @@ function shelf(){
     setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'}),450)});
 }
 function book(id){
-  const o=db.books.find(x=>x.id===id);let img=o?o.img:'';
-  app.innerHTML=`<div class="form"><label for="t">Judul buku</label><input type="text" id="t"><label for="a">Penulis</label><input type="text" id="a"><label for="k">Jenis</label><select id="k"><option>ringkasan</option><option>review</option></select><label for="r">Bintang</label><select id="r">${[5,4,3,2,1].map(n=>`<option>${n}</option>`).join('')}</select><label for="x">Isi</label><textarea class="body" id="x" rows="10"></textarea><label for="f">Sampul (opsional)</label><input type="file" id="f" accept="image/*"><div class="bar"><button class="on" id="ok">taruh di rak</button></div></div>`;
+  const o=db.books.find(x=>x.id===id);let img=o?o.img:'',sp=o?o.sp||'':'';
+  app.innerHTML=`<div class="form"><label for="t">Judul buku</label><input type="text" id="t"><label for="a">Penulis</label><input type="text" id="a"><label for="k">Jenis</label><select id="k"><option>ringkasan</option><option>review</option></select><label for="r">Bintang</label><select id="r">${[5,4,3,2,1].map(n=>`<option>${n}</option>`).join('')}</select><label for="x">Isi</label><textarea class="body" id="x" rows="10"></textarea><label for="f">Sampul (opsional)</label><input type="file" id="f" accept="image/*"><label for="sf">Gambar punggung buku (opsional, bentuk tegak dan ramping)</label><input type="file" id="sf" accept="image/*"><div class="bar"><button class="on" id="ok">taruh di rak</button></div></div>`;
   if(o){$('#t').value=o.title;$('#a').value=o.author;$('#k').value=o.kind;$('#r').value=o.rating;$('#x').value=o.text}
   $('#f').onchange=e=>e.target.files[0]&&readImage(e.target.files[0],d=>img=d);
-  $('#ok').onclick=()=>{const b={id:o?o.id:uid(),title:$('#t').value||'tanpa judul',author:$('#a').value,kind:$('#k').value,rating:+$('#r').value,text:$('#x').value,img,color:o?o.color:db.books.length%6};
+  $('#sf').onchange=e=>e.target.files[0]&&readImage(e.target.files[0],d=>sp=d);
+  $('#ok').onclick=()=>{const b={id:o?o.id:uid(),title:$('#t').value||'tanpa judul',author:$('#a').value,kind:$('#k').value,rating:+$('#r').value,text:$('#x').value,img,sp,color:o?o.color:db.books.length%6};
     const old=db.books;db.books=o?old.map(x=>x===o?b:x):[...old,b];if(save())location.hash='#/rak';else db.books=old};
 }
 function about(edit){
