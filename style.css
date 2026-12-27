@@ -188,3 +188,6 @@ article.post.solo{display:block;max-width:600px}
 #player iframe{width:100%;height:152px;border:0;border-radius:14px;display:block}
 #player button{min-height:32px;background:#fff;color:#191919}
 @media(prefers-reduced-motion:reduce){.album{transition:none}}
+#player audio{width:100%;display:block}
+.detail{scrollbar-width:none}
+.detail::-webkit-scrollbar{display:none}

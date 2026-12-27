@@ -206,9 +206,12 @@ function embed(u){let m;
   if(m=u.match(/(?:youtu\.be\/|[?&]v=)([\w-]{11})/))return `https://www.youtube.com/embed/${m[1]}`;
   return '';
 }
+// file mp3 ada di folder musik/ di repo
+function mp3(u){u=(u||'').trim();if(!/\.(mp3|m4a)$/i.test(u))return '';return /^https:\/\//.test(u)?u:encodeURI('musik/'+u.replace(/^musik\//,''))}
 function play(a){
   let box=$('#player');if(!box){box=document.createElement('div');box.id='player';document.body.append(box)}
-  box.innerHTML=`<button aria-label="tutup pemutar">✕</button><iframe src="${embed(a.link)}" title="pemutar musik" allow="autoplay; encrypted-media"></iframe>`;
+  box.innerHTML=`<button aria-label="tutup pemutar">✕</button>${mp3(a.link)?`<audio src="${esc(mp3(a.link))}" controls autoplay></audio>`:`<iframe src="${embed(a.link)}" title="pemutar musik" allow="autoplay; encrypted-media"></iframe>`}`;
+  const au=box.querySelector('audio');if(au)au.onerror=()=>alert('File lagu tidak ditemukan. Cek nama file di folder musik.');
   box.querySelector('button').onclick=()=>box.remove();
 }
 function music(){
@@ -218,7 +221,7 @@ function music(){
 }
 function detail(a){
   const d=document.createElement('dialog');d.className='detail';
-  const link=/^https:\/\//.test(a.link)?a.link:'';
+  const link=mp3(a.link)||/^https:\/\//.test(a.link)?a.link:'';
   d.innerHTML=`<button class="tutup" aria-label="tutup">✕</button>${a.badge?`<span class="badge">${esc(a.badge)}</span>`:''}${src(a.img)?`<img src="${src(a.img)}" alt="">`:''}<h2>${esc(a.title)}</h2><small>${esc(a.artist)}</small>
   <ol>${(a.tracks||'').split('\n').filter(t=>t.trim()).map(t=>`<li>${esc(t)}</li>`).join('')}</ol>
   ${link?'<button class="dengar">dengarkan ▶</button>':''}${document.body.classList.contains('editor')?'<div class="kelola"><button class="ubah">edit</button><button class="buang">hapus</button></div>':''}`;
@@ -226,16 +229,19 @@ function detail(a){
   d.onclose=()=>d.remove();
   const on=(c,f)=>{const el=d.querySelector(c);if(el)el.onclick=f};
   on('.tutup',()=>d.close());
-  on('.dengar',()=>{d.close();embed(link)?play(a):window.open(link,'_blank','noopener')});
+  on('.dengar',()=>{d.close();mp3(link)||embed(link)?play(a):window.open(link,'_blank','noopener')});
   on('.ubah',()=>{d.close();location.hash='#/album/'+a.id});
   on('.buang',()=>{if(confirm('Hapus musik ini?')){db.albums=db.albums.filter(x=>x.id!==a.id);save();d.close();music()}});
-  if(src(a.img)){const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.drawImage(i,0,0,1,1);const [R,G,B]=x.getImageData(0,0,1,1).data;
-    d.style.background=`rgb(${[R,G,B].map(v=>Math.round(v*.4+255*.6))})`};i.src=a.img}
+  // warna kartu = warna paling dominan di sampul, dibuat lebih muda
+  if(src(a.img)){const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');x.drawImage(i,0,0,40,40);
+    const p=x.getImageData(0,0,40,40).data,n={};let best;
+    for(let k=0;k<p.length;k+=4){const key=(p[k]>>5)+','+(p[k+1]>>5)+','+(p[k+2]>>5);const g=n[key]||(n[key]=[0,0,0,0]);g[0]++;g[1]+=p[k];g[2]+=p[k+1];g[3]+=p[k+2];if(!best||g[0]>best[0])best=g}
+    d.style.background=`rgb(${best.slice(1).map(v=>Math.round(v/best[0]*.35+255*.65))})`};i.src=a.img}
 }
 function albumForm(id){
   const o=(db.albums||[]).find(x=>x.id===id);let img=o?o.img:'';
   const f=(k,l)=>`<label for="m-${k}">${l}</label><input type="text" id="m-${k}">`;
-  app.innerHTML=`<div class="form"><h1>musik</h1>${f('title','Judul lagu / album / playlist')}${f('artist','Penyanyi')}${f('badge','Catatan singkat, misalnya: lagu favorit bulan ini')}${f('link','Link Spotify atau YouTube')}<label for="m-tracks">Daftar lagu (opsional, satu per baris)</label><textarea id="m-tracks" rows="8"></textarea><label for="m-img">Sampul</label><input type="file" id="m-img" accept="image/*"><div class="bar"><button class="on" id="ok">simpan</button></div></div>`;
+  app.innerHTML=`<div class="form"><h1>musik</h1>${f('title','Judul lagu / album / playlist')}${f('artist','Penyanyi')}${f('badge','Catatan singkat, misalnya: lagu favorit bulan ini')}${f('link','Link Spotify / YouTube, atau nama file mp3 (misalnya lagu.mp3)')}<label for="m-tracks">Daftar lagu (opsional, satu per baris)</label><textarea id="m-tracks" rows="8"></textarea><label for="m-img">Sampul</label><input type="file" id="m-img" accept="image/*"><div class="bar"><button class="on" id="ok">simpan</button></div></div>`;
   const K=['title','artist','badge','link','tracks'];if(o)K.forEach(k=>$('#m-'+k).value=o[k]||'');
   $('#m-img').onchange=e=>e.target.files[0]&&readImage(e.target.files[0],d=>img=d);
   $('#ok').onclick=()=>{const a={id:o?o.id:uid(),img};K.forEach(k=>a[k]=$('#m-'+k).value.trim());a.title=a.title||'tanpa judul';
