@@ -167,3 +167,24 @@ article.post.solo{display:block;max-width:600px}
 .masonry .pin h2{font-size:17px}
 .grip{width:30px;height:30px}
 }
+
+/* playlist */
+.mid-t{text-align:center}
+.albums{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:22px;max-width:780px;margin:24px auto}
+.album,.album:hover{aspect-ratio:1;padding:0;border:0;border-radius:14px;overflow:hidden;background:#eee;color:#191919;transform:rotate(-3deg);transition:transform .25s}
+.album:nth-child(even){transform:rotate(3deg)}
+.album:hover,.album:focus-visible{transform:scale(1.06)}
+.album img{width:100%;height:100%;object-fit:cover;display:block}
+.detail{width:min(420px,94vw);max-height:92vh;border:0;border-radius:28px;padding:20px 28px 28px;background:#e8e2f3;color:#191919}
+.detail::backdrop{background:#0006}
+.detail .tutup{border:0;background:none;color:#191919;padding:0;min-width:44px}
+.detail .badge{display:table;margin:0 auto 12px;padding:4px 14px;border-radius:20px;background:#c9f53b;font-size:12px}
+.detail img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px}
+.detail h2{margin:14px 0 4px;font-size:26px}
+.detail ol{columns:2;padding-left:18px;font-size:13px;line-height:1.8}
+.detail .dengar{width:100%;border:0;border-radius:30px;background:#191919;color:#fff}
+.kelola{display:flex;gap:8px;margin-top:10px}
+#player{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(340px,calc(100vw - 24px));z-index:20;text-align:right}
+#player iframe{width:100%;height:152px;border:0;border-radius:14px;display:block}
+#player button{min-height:32px;background:#fff;color:#191919}
+@media(prefers-reduced-motion:reduce){.album{transition:none}}

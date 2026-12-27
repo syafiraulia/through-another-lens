@@ -199,7 +199,49 @@ home=function(){
   $('#eh').onclick=()=>{editing=!editing;home()};
 };
 home=board;
-function route(){applyTheme();customFont();logoFont();const [r,id]=location.hash.slice(2).split('/');({baca:()=>read(id),papan:board,rak:shelf,tampilan:look,buku:()=>book(id),tulis:()=>write(id),quote:()=>clip(id),tentang:()=>about(false)}[r]||home)();scrollTo(0,0)}
+// playlist / rekomendasi musik
+function embed(u){let m;
+  if(m=u.match(/open\.spotify\.com\/(?:intl-\w+\/)?(track|album|playlist)\/(\w+)/))return `https://open.spotify.com/embed/${m[1]}/${m[2]}`;
+  if(m=u.match(/[?&]list=([\w-]+)/))if(/youtu/.test(u))return `https://www.youtube.com/embed/videoseries?list=${m[1]}`;
+  if(m=u.match(/(?:youtu\.be\/|[?&]v=)([\w-]{11})/))return `https://www.youtube.com/embed/${m[1]}`;
+  return '';
+}
+function play(a){
+  let box=$('#player');if(!box){box=document.createElement('div');box.id='player';document.body.append(box)}
+  box.innerHTML=`<button aria-label="tutup pemutar">✕</button><iframe src="${embed(a.link)}" title="pemutar musik" allow="autoplay; encrypted-media"></iframe>`;
+  box.querySelector('button').onclick=()=>box.remove();
+}
+function music(){
+  const L=db.albums||[];
+  app.innerHTML=`<h1 class="mid-t">playlist</h1><div class="albums">${L.map(a=>`<button class="album" data-a="${a.id}" aria-label="${esc(a.title)}">${src(a.img)?`<img src="${src(a.img)}" alt="">`:`<span>${esc(a.title)}</span>`}</button>`).join('')}</div>${L.length?'':'<p style="text-align:center">belum ada lagu.</p>'}<div class="bar mid"><a class="btn file" href="#/album">+ tambah musik</a></div>`;
+  app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>detail(L.find(a=>a.id===b.dataset.a)));
+}
+function detail(a){
+  const d=document.createElement('dialog');d.className='detail';
+  const link=/^https:\/\//.test(a.link)?a.link:'';
+  d.innerHTML=`<button class="tutup" aria-label="tutup">✕</button>${a.badge?`<span class="badge">${esc(a.badge)}</span>`:''}${src(a.img)?`<img src="${src(a.img)}" alt="">`:''}<h2>${esc(a.title)}</h2><small>${esc(a.artist)}</small>
+  <ol>${(a.tracks||'').split('\n').filter(t=>t.trim()).map(t=>`<li>${esc(t)}</li>`).join('')}</ol>
+  ${link?'<button class="dengar">dengarkan ▶</button>':''}${document.body.classList.contains('editor')?'<div class="kelola"><button class="ubah">edit</button><button class="buang">hapus</button></div>':''}`;
+  document.body.append(d);d.showModal();
+  d.onclose=()=>d.remove();
+  const on=(c,f)=>{const el=d.querySelector(c);if(el)el.onclick=f};
+  on('.tutup',()=>d.close());
+  on('.dengar',()=>{d.close();embed(link)?play(a):window.open(link,'_blank','noopener')});
+  on('.ubah',()=>{d.close();location.hash='#/album/'+a.id});
+  on('.buang',()=>{if(confirm('Hapus musik ini?')){db.albums=db.albums.filter(x=>x.id!==a.id);save();d.close();music()}});
+  if(src(a.img)){const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.drawImage(i,0,0,1,1);const [R,G,B]=x.getImageData(0,0,1,1).data;
+    d.style.background=`rgb(${[R,G,B].map(v=>Math.round(v*.4+255*.6))})`};i.src=a.img}
+}
+function albumForm(id){
+  const o=(db.albums||[]).find(x=>x.id===id);let img=o?o.img:'';
+  const f=(k,l)=>`<label for="m-${k}">${l}</label><input type="text" id="m-${k}">`;
+  app.innerHTML=`<div class="form"><h1>musik</h1>${f('title','Judul lagu / album / playlist')}${f('artist','Penyanyi')}${f('badge','Catatan singkat, misalnya: lagu favorit bulan ini')}${f('link','Link Spotify atau YouTube')}<label for="m-tracks">Daftar lagu (opsional, satu per baris)</label><textarea id="m-tracks" rows="8"></textarea><label for="m-img">Sampul</label><input type="file" id="m-img" accept="image/*"><div class="bar"><button class="on" id="ok">simpan</button></div></div>`;
+  const K=['title','artist','badge','link','tracks'];if(o)K.forEach(k=>$('#m-'+k).value=o[k]||'');
+  $('#m-img').onchange=e=>e.target.files[0]&&readImage(e.target.files[0],d=>img=d);
+  $('#ok').onclick=()=>{const a={id:o?o.id:uid(),img};K.forEach(k=>a[k]=$('#m-'+k).value.trim());a.title=a.title||'tanpa judul';
+    const old=db.albums||[];db.albums=o?old.map(x=>x===o?a:x):[a,...old];if(save())location.hash='#/musik';else db.albums=old};
+}
+function route(){applyTheme();customFont();logoFont();const [r,id]=location.hash.slice(2).split('/');({baca:()=>read(id),papan:board,rak:shelf,tampilan:look,buku:()=>book(id),tulis:()=>write(id),quote:()=>clip(id),tentang:()=>about(false),musik:music,album:()=>albumForm(id)}[r]||home)();scrollTo(0,0)}
 addEventListener('hashchange',route);route();
 
 const find=()=>{const v=$('#q').value.toLowerCase();document.querySelectorAll('.pin').forEach(p=>p.hidden=!p.textContent.toLowerCase().includes(v))};

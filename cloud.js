@@ -3,8 +3,9 @@ import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} f
 import {getFirestore,collection,doc,getDoc,getDocs,query,where,writeBatch,addDoc,deleteDoc,setDoc,increment,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const fb=initializeApp({apiKey:"AIzaSyB-MokVL6akgERZuxVl8t5Qv4AKui4yKW4",authDomain:"through-another-lens.firebaseapp.com",projectId:"through-another-lens",appId:"1:97828715121:web:560f60abfbac31a11bb9d0"});
 const auth=getAuth(fb),store=getFirestore(fb);
+const PEMILIK='syafira.putriaulia1@gmail.com';
 const local=db, btn=document.getElementById('masuk');
-const LISTS={posts:'post',quotes:'quote',pins:'pin',books:'book'};
+const LISTS={posts:'post',quotes:'quote',pins:'pin',books:'book',albums:'album'};
 let editor=false,ready=false,timer,synced=new Map();
 const at=new Map();
 
@@ -45,7 +46,7 @@ async function load(){
     d.aboutPhoto=d.aboutLocal||'';
     db=d;synced=new Map();ready=true;await push();
   }else{
-    const d={posts:[],quotes:[],pins:[],books:[],pieces:[],theme:{},about:'',aboutPhoto:''};
+    const d={posts:[],quotes:[],pins:[],books:[],albums:[],pieces:[],theme:{},about:'',aboutPhoto:''};
     synced=new Map();
     const docs=snap.docs.map(s=>[s.id,s.data()]).sort((a,b)=>b[1].at-a[1].at);
     for(const [id,v] of docs){
@@ -59,16 +60,17 @@ async function load(){
 }
 function guard(){
   const r=location.hash.slice(2).split('/')[0];
-  if(!editor&&['tulis','quote','buku','tampilan'].includes(r))location.hash='#/';
+  if(!editor&&['tulis','quote','buku','album','tampilan'].includes(r))location.hash='#/';
 }
 addEventListener('hashchange',guard);
 
 btn.onclick=async()=>{
-  try{if(auth.currentUser)await signOut(auth);else await signInWithPopup(auth,new GoogleAuthProvider())}
+  try{if(auth.currentUser)await signOut(auth);else{const g=new GoogleAuthProvider();g.setCustomParameters({login_hint:PEMILIK,prompt:'select_account'});await signInWithPopup(auth,g)}}
   catch(e){alert('Sign in gagal: '+e.code)}
 };
 onAuthStateChanged(auth,async user=>{
   editor=false;
+  if(user&&(user.email!==PEMILIK||!user.emailVerified)){alert('Hanya pemilik blog yang bisa sign in.');await signOut(auth);return}
   if(user){
     try{await getDoc(doc(store,'editor','cek'));editor=true}
     catch(e){alert('Akun ini bukan editor blog.');await signOut(auth);return}
