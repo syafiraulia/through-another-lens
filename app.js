@@ -30,25 +30,43 @@ function read(id){
 }
 function tabs(on){return `<div class="bar">${[['papan','beranda'],['tulis','tulis'],['quote','quote clip']].map(([k,l])=>`<button class="${k===on?'on':''}" onclick="location.hash='#/${k}'">${l}</button>`).join('')}</div>`}
 let arranging=false;
-// urutan disimpan di theme supaya ikut tersimpan ke server
-function arrange(){
+// posisi bebas: [x, y, lebar, lapisan] pada kanvas selebar 1000, disimpan di theme
+async function arrange(){
   const grid=app.querySelector('.masonry');
-  const ids=[...db.pins,...db.posts,...db.quotes].map(x=>x.id), order=db.theme?.order||[];
-  [...grid.children].map((el,i)=>(el.dataset.id=ids[i],el)).sort((a,b)=>order.indexOf(a.dataset.id)-order.indexOf(b.dataset.id)).forEach(el=>grid.append(el));
-  grid.insertAdjacentHTML('beforebegin',`<div class="bar"><button id="atur" class="${arranging?'on':''}">${arranging?'selesai atur':'atur posisi'}</button></div>`);
+  const ids=[...db.pins,...db.posts,...db.quotes].map(x=>x.id), order=db.theme?.order||[], saved=db.theme?.pos;
+  const items=[...grid.children].map((el,i)=>(el.dataset.id=ids[i],el));
+  const at=el=>saved?.[el.dataset.id]||[0,1e6,0,0];
+  items.sort((a,b)=>at(a)[1]-at(b)[1]||at(a)[0]-at(b)[0]||order.indexOf(a.dataset.id)-order.indexOf(b.dataset.id)).forEach(el=>grid.append(el));
+  const edit=arranging&&document.body.classList.contains('editor');
+  grid.insertAdjacentHTML('beforebegin',`<div class="bar"><button id="atur" class="${arranging?'on':''}">${arranging?'selesai atur':'atur posisi'}</button>${arranging?'<button id="rapi">rapikan ulang</button>':''}</div>`);
   $('#atur').onclick=()=>{arranging=!arranging;board()};
-  if(!arranging||!document.body.classList.contains('editor'))return;
-  grid.classList.add('arranging');
-  const keep=()=>{db.theme={...db.theme,order:[...grid.children].map(el=>el.dataset.id)};save()};
-  let drag;
-  [...grid.children].forEach(el=>{
-    el.draggable=true;
-    el.insertAdjacentHTML('beforeend','<div class="bar"><button data-m="-1" aria-label="geser ke depan">←</button><button data-m="1" aria-label="geser ke belakang">→</button></div>');
-    el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const n=b.dataset.m<0?el.previousElementSibling:el.nextElementSibling;if(!n)return;b.dataset.m<0?n.before(el):n.after(el);keep()});
-    el.ondragstart=e=>{drag=el;e.dataTransfer.setData('text/plain',el.dataset.id)};
-    el.ondragover=e=>{e.preventDefault();if(!drag||drag===el)return;const after=drag.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING;after?el.after(drag):el.before(drag)};
-    el.ondrop=e=>e.preventDefault();
-    el.ondragend=()=>{drag=null;keep()};
+  if(arranging)$('#rapi').onclick=()=>{if(confirm('Kembalikan ke susunan rapi?')){delete db.theme?.pos;save();arranging=false;board()}};
+  if(!edit&&(!saved||innerWidth<760))return; // di HP pengunjung melihat susunan rapi
+  await Promise.all([...grid.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
+  if(!grid.isConnected)return;
+  const W=grid.clientWidth,k=W/1000,pos={...saved};
+  const bottom=Math.max(0,...items.filter(el=>pos[el.dataset.id]).map(el=>pos[el.dataset.id][1]+300));
+  items.map(el=>[el,[(el.offsetLeft-grid.offsetLeft)/k,(el.offsetTop-grid.offsetTop)/k,el.offsetWidth/k,1]]).forEach(([el,p])=>{
+    if(!pos[el.dataset.id])pos[el.dataset.id]=[p[0],p[1]+bottom,p[2],1]});
+  grid.classList.add('free');if(edit)grid.classList.add('arranging');
+  const fit=()=>{const h=Math.max(300,...items.map(el=>el.offsetTop+el.offsetHeight))+40;grid.style.height=h+'px';grid.style.marginBottom=h*(k-1)+'px'};
+  const put=el=>{const [x,y,w,z]=pos[el.dataset.id];Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',zIndex:z})};
+  grid.style.transform=`scale(${k})`;items.forEach(put);fit();
+  if(!edit)return;
+  const keep=()=>{db.theme={...db.theme,pos:Object.fromEntries(items.map(el=>[el.dataset.id,pos[el.dataset.id]]))};save();fit()};
+  const move=(el,x,y)=>{const p=pos[el.dataset.id];p[0]=Math.round(Math.max(0,Math.min(1000-p[2],x)));p[1]=Math.round(Math.max(0,y));put(el)};
+  items.forEach(el=>{
+    el.tabIndex=0;el.insertAdjacentHTML('beforeend','<span class="grip" aria-hidden="true"></span>');
+    el.onpointerdown=e=>{
+      e.preventDefault();el.focus({preventScroll:true});el.setPointerCapture(e.pointerId);
+      const p=pos[el.dataset.id],[x,y,w]=p,sx=e.clientX,sy=e.clientY,size=e.target.classList.contains('grip');
+      p[3]=Math.max(...items.map(i=>pos[i.dataset.id][3]))+1;put(el);
+      el.onpointermove=m=>{const dx=(m.clientX-sx)/k,dy=(m.clientY-sy)/k;
+        if(size){p[2]=Math.round(Math.max(80,Math.min(1000-x,w+dx)));put(el)}else move(el,x+dx,y+dy)};
+      el.onpointerup=el.onpointercancel=()=>{el.onpointermove=null;keep()};
+    };
+    el.onkeydown=e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();
+      const n=e.shiftKey?10:1,p=pos[el.dataset.id];move(el,p[0]+d[0]*n,p[1]+d[1]*n);keep()};
   });
 }
 function board(){
@@ -148,7 +166,7 @@ function look(){
   $('#up').oninput=null;$('#up').onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>6e5){e.target.value='';e.target.insertAdjacentHTML('afterend','<small>File terlalu besar, maksimal 600 KB.</small>');return}const r=new FileReader();r.onload=()=>{db.theme={...db.theme,ff:r.result,fc:''};applyTheme();customFont();logoFont();save()};r.readAsDataURL(f)};
   $('#fh').addEventListener('input',()=>{delete db.theme.ff;delete db.theme.fc;$('#fc').value='';applyTheme();customFont();logoFont();save()});
   $('#sv').onclick=()=>{if(save())$('#sv').textContent='tersimpan ✓'};
-  $('#rs').onclick=()=>{const order=db.theme?.order;db.theme=order?{order}:{};save();applyTheme();look()};
+  $('#rs').onclick=()=>{const {order,pos}=db.theme||{};db.theme={...(order&&{order}),...(pos&&{pos})};save();applyTheme();look()};
 }
 let editing=false;
 const home0=home;
