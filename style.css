@@ -40,7 +40,7 @@ label{display:block;margin:14px 0 6px}
 .star{color:#9a9da6;font:60px/1 serif;text-align:center}
 
 /* tampilan baru */
-body{background:#fefaec;color:#4a4130}
+body{background:#ffffff;color:#4a4130}
 .wrap{max-width:1240px}
 nav{flex-direction:column;border-color:#e8e1cc}
 nav a{font:15px Inter,sans-serif}
@@ -91,3 +91,21 @@ nav .logo,small{color:var(--ac)}
 button,.btn{background:var(--bg);color:var(--fg);border-color:var(--fg)}
 button.on{background:var(--fg);color:var(--bg)}
 input[type=color]{width:64px;height:44px;border:0;background:none}
+/* gaya crayon */
+:root{--bg:#fff;--fg:#191919;--ac:#191919;--fh:Crayon;--fb:Inter}
+nav{flex-direction:row;border-color:#e6e6e6}
+nav a{font:19px var(--fh),cursive}
+nav .logo{font:30px var(--fh),cursive;color:var(--fg)}
+small{color:#666}
+h2{font-size:22px}
+.lead h2{font-size:36px}
+
+/* header */
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;background:#fefaec;box-shadow:0 0 0 100vmax #fefaec;clip-path:inset(0 -100vmax)}
+header .logo{font:clamp(28px,6vw,44px) 'Pinyon Script',cursive;color:#6f98b8;text-decoration:none}
+.act{display:flex;gap:6px;align-items:center}
+.act button,.act button:hover{border:0;border-radius:10px;background:none;color:#5b5136;font:600 15px Inter,sans-serif;padding:0 12px}
+#masuk{background:#8faac0;color:#fff}
+nav{justify-content:center;padding:14px 0}
+#q{margin-top:10px}
+header{background:var(--hd);box-shadow:0 0 0 100vmax var(--hd)}header .logo{color:var(--lc)}

@@ -29,9 +29,9 @@ function read(id){
   ${p.img?`<img src="${src(p.img)}" alt="">`:''}<p>${esc(p.body)}</p></article>`;
   $('#del').onclick=()=>{if(confirm('Hapus tulisan ini?')){db.posts=db.posts.filter(x=>x!==p);save();location.hash='#/papan'}};
 }
-function tabs(on){return `<div class="bar">${[['papan','papan'],['tulis','tulis'],['scrapbook','scrapbook'],['quote','quote clip']].map(([k,l])=>`<button class="${k===on?'on':''}" onclick="location.hash='#/${k}'">${l}</button>`).join('')}</div>`}
+function tabs(on){return `<div class="bar">${[['papan','beranda'],['tulis','tulis'],['quote','quote clip']].map(([k,l])=>`<button class="${k===on?'on':''}" onclick="location.hash='#/${k}'">${l}</button>`).join('')}</div>`}
 function board(){
-  app.innerHTML=tabs('papan')+`<h2>papanku</h2>${line}<div class="bar"><label class="btn file">+ pin gambar<input id="pin" type="file" accept="image/*" hidden></label></div><div class="masonry">${
+  app.innerHTML=tabs('papan')+`<h2>papan through another lensku</h2>${line}<div class="bar"><label class="btn file">+ pin gambar<input id="pin" type="file" accept="image/*" hidden></label></div><div class="masonry">${
   db.pins.map(x=>`<div class="pin"><img src="${src(x.img)}" alt="pin"><button class="x" data-p="${x.id}">hapus</button></div>`).join('')+
   db.posts.map(p=>`<div class="pin"><a href="#/baca/${p.id}" style="text-decoration:none">${p.img?`<img src="${src(p.img)}" alt="">`:''}<h2>${esc(p.title)}</h2></a><small>${p.status==='draft'?'draft':'terbit'}</small></div>`).join('')+
   db.quotes.map(q=>`<div class="pin"><div class="quote">${esc(q.text)}</div><div class="bar"><button data-e="${q.id}">edit</button><button data-d="${q.id}">hapus</button></div></div>`).join('')}</div>
@@ -77,41 +77,53 @@ function book(id){
   $('#ok').onclick=()=>{const b={id:o?o.id:uid(),title:$('#t').value||'tanpa judul',author:$('#a').value,kind:$('#k').value,rating:+$('#r').value,text:$('#x').value,img,color:o?o.color:db.books.length%6};
     const old=db.books;db.books=o?old.map(x=>x===o?b:x):[...old,b];if(save())location.hash='#/rak';else db.books=old};
 }
-let sel=null;
-function scrap(){
-  app.innerHTML=tabs('scrapbook')+`<div class="bar"><button data-a="note">+ kertas</button><button data-a="tape">+ selotip</button><button data-a="star">+ bintang</button><label class="btn" style="margin:0;display:inline-flex;align-items:center">+ foto<input id="ph" type="file" accept="image/*" hidden></label></div>
-  <div class="bar"><button data-o="l">putar kiri</button><button data-o="r">putar kanan</button><button data-o="+">besarkan</button><button data-o="-">kecilkan</button><button data-o="t">ubah tulisan</button><button data-o="x">buang</button></div><div class="desk" id="desk"></div>`;
-  const desk=$('#desk');
-  const draw=()=>{desk.innerHTML='';db.pieces.forEach(p=>{const d=document.createElement('div');d.className='piece '+p.type+(p.id===sel?' sel':'');d.style.cssText=`left:${+p.x}%;top:${+p.y}%;width:${+p.w}px;transform:rotate(${+p.r}deg)`;
-    if(p.type==='pola')d.innerHTML=`<img src="${src(p.img)}" alt="">${esc(p.text)}`;else if(p.type==='star')d.textContent='★';else d.textContent=p.text;
-    d.onpointerdown=e=>{sel=p.id;const b=desk.getBoundingClientRect(),dx=e.clientX-b.left-p.x/100*b.width,dy=e.clientY-b.top-p.y/100*b.height;draw();
-      const mv=ev=>{p.x=Math.max(0,Math.min(90,(ev.clientX-b.left-dx)/b.width*100));p.y=Math.max(0,Math.min(92,(ev.clientY-b.top-dy)/b.height*100));draw()};
-      const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);save()};
-      addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)};
-    desk.appendChild(d)})};
-  const add=(type,extra={})=>{const n=db.pieces.length;sel=uid();db.pieces.push({id:sel,type,x:10+n%5*8,y:10+n%4*10,w:type==='star'?70:type==='tape'?120:180,r:-4,text:type==='note'?'tulis di sini':'',...extra});if(!save())db.pieces.pop();draw()};
-  app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>add(b.dataset.a));
-  $('#ph').onchange=e=>{const f=e.target.files[0];if(f)readImage(f,d=>add('pola',{img:d,text:'kenangan'}));e.target.value=''};
-  app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const p=db.pieces.find(x=>x.id===sel);if(!p)return;const o=b.dataset.o;
-    if(o==='l')p.r-=6;if(o==='r')p.r+=6;if(o==='+')p.w=Math.min(340,p.w+20);if(o==='-')p.w=Math.max(50,p.w-20);if(o==='x')db.pieces=db.pieces.filter(x=>x!==p);
-    if(o==='t'){const t=prompt('Tulisan:',p.text);if(t!==null)p.text=t}save();draw()});
-  draw();
-}
 function about(edit){
   app.innerHTML=`<div class="form"><h1>tentang aku</h1>${line}${edit?'<textarea id="ab" class="body" rows="8"></textarea>':`<article><p>${esc(db.about)}</p></article>`}<div class="bar"><button id="ed">${edit?'simpan':'edit'}</button></div></div>`;
   if(edit)$('#ab').value=db.about;
   $('#ed').onclick=()=>{if(edit){db.about=$('#ab').value;save()}about(!edit)};
 }
-const THEME={bg:'#fefaec',fg:'#4a4130',ac:'#6f98b8',fh:'Instrument Serif',fb:'Inter'};
+const THEME={name:'through another lens',hd:'#fefaec',lc:'#6f98b8',bg:'#ffffff',fg:'#191919',ac:'#191919',fh:'Crayon',fb:'Inter'};
 function applyTheme(){const t={...THEME,...db.theme},r=document.documentElement.style;
-  for(const k of ['bg','fg','ac'])r.setProperty('--'+k,t[k]);for(const k of ['fh','fb'])r.setProperty('--'+k,`'${t[k]}'`)}
+  $('header .logo').textContent=t.name;for(const k of ['bg','fg','ac','hd','lc'])r.setProperty('--'+k,t[k]);for(const k of ['fh','fb'])r.setProperty('--'+k,`'${t[k]}'`)}
+function customFont(){
+  const t=db.theme||{};let fam='';
+  if(t.ff){let s=$('#ff-css');if(!s){s=document.createElement('style');s.id='ff-css';document.head.append(s)}s.textContent=`@font-face{font-family:Punyaku;src:url(${t.ff})}`;fam='Punyaku'}
+  else if(t.fc){fam=t.fc.replace(/[^A-Za-z0-9 ]/g,'').trim();let l=$('#fc-css');if(!l){l=document.createElement('link');l.id='fc-css';l.rel='stylesheet';document.head.append(l)}l.href='https://fonts.googleapis.com/css2?family='+fam.replace(/ /g,'+')+'&display=swap'}
+  if(fam)document.documentElement.style.setProperty('--fh',`'${fam}'`);
+}
+function logoFont(){const t=db.theme||{};$('header .logo').style.fontFamily=t.ff||t.fc||t.fh?'var(--fh), cursive':''}
 function look(){
   const t={...THEME,...db.theme};
   const pick=(k,l,list)=>`<label for="${k}">${l}</label><select id="${k}">${list.map(f=>`<option ${f===t[k]?'selected':''}>${f}</option>`).join('')}</select>`;
-  app.innerHTML=`<div class="form"><h1>tampilan</h1><p>Berlaku di browser ini saja.</p>${[['bg','Warna latar'],['fg','Warna tulisan'],['ac','Warna aksen']].map(([k,l])=>`<label for="${k}">${l}</label><input type="color" id="${k}" value="${esc(t[k])}">`).join('')}
-  ${pick('fh','Font judul',['Instrument Serif','Crayon','Special Elite','Playfair Display'])}${pick('fb','Font isi',['Inter','Source Serif 4','Courier Prime'])}<div class="bar"><button id="rs">kembali ke awal</button></div></div>`;
-  app.querySelectorAll('input,select').forEach(el=>el.oninput=()=>{db.theme={...db.theme,[el.id]:el.value};applyTheme();save()});
+  app.innerHTML=`<div class="form"><h1>tampilan</h1><p>Berlaku di browser ini saja.</p><label for="name">Nama di header</label><input type="text" id="name" value="${esc(t.name)}"><label for="hd">Warna latar header</label><input type="color" id="hd" value="${esc(t.hd)}"><label for="lc">Warna nama</label><input type="color" id="lc" value="${esc(t.lc)}">${[['bg','Warna latar'],['fg','Warna tulisan'],['ac','Warna aksen']].map(([k,l])=>`<label for="${k}">${l}</label><input type="color" id="${k}" value="${esc(t[k])}">`).join('')}
+  ${pick('fh','Font judul',['Instrument Serif','Crayon','Special Elite','Playfair Display'])}${pick('fb','Font isi',['Inter','Source Serif 4','Courier Prime'])}<label for="fc">Font judul lain (ketik nama dari fonts.google.com, lalu Enter)</label><input type="text" id="fc" value="${esc(t.fc||'')}" placeholder="misalnya Caveat"><label for="up">Atau upload font sendiri (.ttf, .otf, .woff, maks 1 MB)</label><input type="file" id="up" accept=".ttf,.otf,.woff,.woff2"><div class="bar"><button class="on" id="sv">simpan</button><button id="rs">kembali ke awal</button></div></div>`;
+  app.querySelectorAll('input,select').forEach(el=>el.oninput=()=>{db.theme={...db.theme,[el.id]:el.value};applyTheme();customFont();logoFont();save()});
+  $('#fc').oninput=null;$('#fc').onchange=e=>{delete db.theme?.ff;db.theme={...db.theme,fc:e.target.value};applyTheme();customFont();logoFont();save()};
+  $('#up').oninput=null;$('#up').onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>1e6){e.target.value='';e.target.insertAdjacentHTML('afterend','<small>File terlalu besar, maksimal 1 MB.</small>');return}const r=new FileReader();r.onload=()=>{db.theme={...db.theme,ff:r.result,fc:''};applyTheme();customFont();logoFont();save()};r.readAsDataURL(f)};
+  $('#fh').addEventListener('input',()=>{delete db.theme.ff;delete db.theme.fc;$('#fc').value='';applyTheme();customFont();logoFont();save()});
+  $('#sv').onclick=()=>{if(save())$('#sv').textContent='tersimpan ✓'};
   $('#rs').onclick=()=>{delete db.theme;save();applyTheme();look()};
 }
-function route(){applyTheme();const [r,id]=location.hash.slice(2).split('/');({baca:()=>read(id),papan:board,rak:shelf,tampilan:look,buku:()=>book(id),tulis:()=>write(id),quote:()=>clip(id),scrapbook:scrap,tentang:()=>about(false)}[r]||home)();scrollTo(0,0)}
+let editing=false;
+const home0=home;
+home=function(){
+  home0();
+  const side=app.querySelector('aside h3');
+  if(side)side.textContent=db.sideTitle||'baru ditulis';
+  if(editing){
+    app.querySelectorAll('.home a.card').forEach(a=>a.insertAdjacentHTML('afterend',`<p class="ed"><a class="btn file" href="#/tulis/${a.getAttribute('href').split('/')[2]}">edit tulisan ini</a></p>`));
+    app.querySelectorAll('.home .quote').forEach((d,i)=>d.insertAdjacentHTML('afterend',`<p class="ed"><a class="btn file" href="#/quote/${db.quotes[i].id}">edit kutipan</a></p>`));
+    if(side){side.insertAdjacentHTML('afterend','<input type="text" id="st" aria-label="Judul kolom samping">');const s=$('#st');s.value=side.textContent;s.oninput=()=>{db.sideTitle=s.value;side.textContent=s.value||'baru ditulis';save()}}
+  }
+  app.insertAdjacentHTML('beforeend',`<div class="bar mid">${editing?'<a class="btn file" href="#/tulis">+ tulisan baru</a><a class="btn file" href="#/quote">+ kutipan</a>':''}<button id="eh">${editing?'selesai':'edit beranda'}</button></div>`);
+  $('#eh').onclick=()=>{editing=!editing;home()};
+};
+home=board;
+function route(){applyTheme();customFont();logoFont();const [r,id]=location.hash.slice(2).split('/');({baca:()=>read(id),papan:board,rak:shelf,tampilan:look,buku:()=>book(id),tulis:()=>write(id),quote:()=>clip(id),tentang:()=>about(false)}[r]||home)();scrollTo(0,0)}
 addEventListener('hashchange',route);route();
+
+const find=()=>{const v=$('#q').value.toLowerCase();document.querySelectorAll('.pin').forEach(p=>p.hidden=!p.textContent.toLowerCase().includes(v))};
+$('#q').oninput=find;
+$('#cari').onclick=()=>{const q=$('#q');q.hidden=!q.hidden;if(!q.hidden){location.hash='#/';q.focus()}else q.value='';find()};
+$('#bagi').onclick=()=>{const url='https://syafiraulia.github.io/through-another-lens';if(navigator.share)navigator.share({url}).catch(()=>{});else navigator.clipboard.writeText(url).then(()=>$('#bagi').textContent='tersalin')};
+$('#masuk').onclick=()=>$('#masuk').textContent='segera hadir';
