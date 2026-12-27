@@ -24,9 +24,8 @@ function home(){
 }
 function read(id){
   const p=db.posts.find(x=>x.id===id); if(!p) return home();
-  app.innerHTML=`<article><h1>${esc(p.title)}</h1><div class="serif">${esc(p.sub)}</div><small>${esc(p.date)} · ${p.status==='draft'?'draft':'terbit'}</small>
-  <div class="bar"><a class="btn" href="#/tulis/${p.id}" style="display:inline-flex;align-items:center;text-decoration:none">edit</a><button id="del">hapus</button></div>
-  ${p.img?`<img src="${src(p.img)}" alt="">`:''}<p>${esc(p.body)}</p></article>`;
+  app.innerHTML=`<article class="post ${src(p.img)?'':'solo'}">${src(p.img)?`<figure><img src="${src(p.img)}" alt=""></figure>`:''}<div><h1>${esc(p.title)}</h1><small>${esc(p.date)}${p.status==='draft'?' · draft':''}</small><p class="sub">${esc(p.sub)}</p><p>${esc(p.body)}</p>
+  <div class="bar"><a class="btn file" href="#/tulis/${p.id}">edit</a><button id="del">hapus</button></div></div></article>`;
   $('#del').onclick=()=>{if(confirm('Hapus tulisan ini?')){db.posts=db.posts.filter(x=>x!==p);save();location.hash='#/papan'}};
 }
 function tabs(on){return `<div class="bar">${[['papan','beranda'],['tulis','tulis'],['quote','quote clip']].map(([k,l])=>`<button class="${k===on?'on':''}" onclick="location.hash='#/${k}'">${l}</button>`).join('')}</div>`}
