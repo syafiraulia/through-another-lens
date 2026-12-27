@@ -109,3 +109,6 @@ header .logo{font:clamp(28px,6vw,44px) 'Pinyon Script',cursive;color:#6f98b8;tex
 nav{justify-content:center;padding:14px 0}
 #q{margin-top:10px}
 header{background:var(--hd);box-shadow:0 0 0 100vmax var(--hd)}header .logo{color:var(--lc)}
+/* hanya editor yang melihat alat edit */
+body:not(.editor) #app .bar,body:not(.editor) .pin .x,body:not(.editor) a[href="#/tampilan"]{display:none!important}
+body.loading #app{visibility:hidden}

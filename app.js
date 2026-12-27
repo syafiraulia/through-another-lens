@@ -78,7 +78,7 @@ function book(id){
     const old=db.books;db.books=o?old.map(x=>x===o?b:x):[...old,b];if(save())location.hash='#/rak';else db.books=old};
 }
 function about(edit){
-  app.innerHTML=`<div class="form"><h1>tentang aku</h1>${line}${edit?'<textarea id="ab" class="body" rows="8"></textarea>':`<article><p>${esc(db.about)}</p></article>`}<div class="bar"><button id="ed">${edit?'simpan':'edit'}</button></div></div>`;
+  app.innerHTML=`<div class="form"><h1>tentang aku</h1>${line}${edit?'<textarea id="ab" class="body" rows="8"></textarea>':`<article>${db.aboutPhoto?`<img src="${src(db.aboutPhoto)}" alt="">`:''}<p>${esc(db.about)}</p></article>`}<div class="bar"><button id="ed">${edit?'simpan':'edit'}</button></div></div>`;
   if(edit)$('#ab').value=db.about;
   $('#ed').onclick=()=>{if(edit){db.about=$('#ab').value;save()}about(!edit)};
 }
@@ -95,11 +95,11 @@ function logoFont(){const t=db.theme||{};$('header .logo').style.fontFamily=t.ff
 function look(){
   const t={...THEME,...db.theme};
   const pick=(k,l,list)=>`<label for="${k}">${l}</label><select id="${k}">${list.map(f=>`<option ${f===t[k]?'selected':''}>${f}</option>`).join('')}</select>`;
-  app.innerHTML=`<div class="form"><h1>tampilan</h1><p>Berlaku di browser ini saja.</p><label for="name">Nama di header</label><input type="text" id="name" value="${esc(t.name)}"><label for="hd">Warna latar header</label><input type="color" id="hd" value="${esc(t.hd)}"><label for="lc">Warna nama</label><input type="color" id="lc" value="${esc(t.lc)}">${[['bg','Warna latar'],['fg','Warna tulisan'],['ac','Warna aksen']].map(([k,l])=>`<label for="${k}">${l}</label><input type="color" id="${k}" value="${esc(t[k])}">`).join('')}
-  ${pick('fh','Font judul',['Instrument Serif','Crayon','Special Elite','Playfair Display'])}${pick('fb','Font isi',['Inter','Source Serif 4','Courier Prime'])}<label for="fc">Font judul lain (ketik nama dari fonts.google.com, lalu Enter)</label><input type="text" id="fc" value="${esc(t.fc||'')}" placeholder="misalnya Caveat"><label for="up">Atau upload font sendiri (.ttf, .otf, .woff, maks 1 MB)</label><input type="file" id="up" accept=".ttf,.otf,.woff,.woff2"><div class="bar"><button class="on" id="sv">simpan</button><button id="rs">kembali ke awal</button></div></div>`;
+  app.innerHTML=`<div class="form"><h1>tampilan</h1><p>Perubahan di sini dilihat semua pengunjung.</p><label for="name">Nama di header</label><input type="text" id="name" value="${esc(t.name)}"><label for="hd">Warna latar header</label><input type="color" id="hd" value="${esc(t.hd)}"><label for="lc">Warna nama</label><input type="color" id="lc" value="${esc(t.lc)}">${[['bg','Warna latar'],['fg','Warna tulisan'],['ac','Warna aksen']].map(([k,l])=>`<label for="${k}">${l}</label><input type="color" id="${k}" value="${esc(t[k])}">`).join('')}
+  ${pick('fh','Font judul',['Instrument Serif','Crayon','Special Elite','Playfair Display'])}${pick('fb','Font isi',['Inter','Source Serif 4','Courier Prime'])}<label for="fc">Font judul lain (ketik nama dari fonts.google.com, lalu Enter)</label><input type="text" id="fc" value="${esc(t.fc||'')}" placeholder="misalnya Caveat"><label for="up">Atau upload font sendiri (.ttf, .otf, .woff, maks 600 KB)</label><input type="file" id="up" accept=".ttf,.otf,.woff,.woff2"><div class="bar"><button class="on" id="sv">simpan</button><button id="rs">kembali ke awal</button></div></div>`;
   app.querySelectorAll('input,select').forEach(el=>el.oninput=()=>{db.theme={...db.theme,[el.id]:el.value};applyTheme();customFont();logoFont();save()});
   $('#fc').oninput=null;$('#fc').onchange=e=>{delete db.theme?.ff;db.theme={...db.theme,fc:e.target.value};applyTheme();customFont();logoFont();save()};
-  $('#up').oninput=null;$('#up').onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>1e6){e.target.value='';e.target.insertAdjacentHTML('afterend','<small>File terlalu besar, maksimal 1 MB.</small>');return}const r=new FileReader();r.onload=()=>{db.theme={...db.theme,ff:r.result,fc:''};applyTheme();customFont();logoFont();save()};r.readAsDataURL(f)};
+  $('#up').oninput=null;$('#up').onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>6e5){e.target.value='';e.target.insertAdjacentHTML('afterend','<small>File terlalu besar, maksimal 600 KB.</small>');return}const r=new FileReader();r.onload=()=>{db.theme={...db.theme,ff:r.result,fc:''};applyTheme();customFont();logoFont();save()};r.readAsDataURL(f)};
   $('#fh').addEventListener('input',()=>{delete db.theme.ff;delete db.theme.fc;$('#fc').value='';applyTheme();customFont();logoFont();save()});
   $('#sv').onclick=()=>{if(save())$('#sv').textContent='tersimpan ✓'};
   $('#rs').onclick=()=>{delete db.theme;save();applyTheme();look()};
