@@ -60,9 +60,25 @@ function clip(id){
   $('#ok').onclick=()=>{if(!q.value.trim())return;if(old)old.text=q.value;else db.quotes.unshift({id:uid(),text:q.value});if(save())location.hash='#/papan'};
 }
 const COLORS=['#e8641e','#2fa84f','#1d1d1d','#1f35c4','#cfccb8','#e79bb0'];
+// warna punggung = warna yang paling banyak muncul di sampul
+function coverColor(url,el){
+  const i=new Image();i.onload=()=>{
+    const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');x.drawImage(i,0,0,40,40);
+    const d=x.getImageData(0,0,40,40).data,n={};let best;
+    for(let k=0;k<d.length;k+=4){const key=(d[k]>>5)+','+(d[k+1]>>5)+','+(d[k+2]>>5);
+      const g=n[key]||(n[key]=[0,0,0,0]);g[0]++;g[1]+=d[k];g[2]+=d[k+1];g[3]+=d[k+2];if(!best||g[0]>best[0])best=g}
+    const [R,G,B]=best.slice(1).map(v=>Math.round(v/best[0]));
+    el.style.setProperty('--c',`rgb(${R},${G},${B})`);
+    if(R*.299+G*.587+B*.114>160){const t=el.querySelector('.spine');t.style.color='#222';t.style.textShadow='none'}
+  };i.src=url;
+}
 function shelf(){
   app.innerHTML=`<h1>rak buku</h1><p>Klik punggung buku untuk menariknya keluar.</p><div class="shelf"><div class="books">${db.books.map((b,i)=>`<button class="bk" data-i="${i}" aria-label="${esc(b.title)}" style="--c:${COLORS[b.color%6]||COLORS[0]}"><span class="spine" ${src(b.sp)?`style="background:url(${src(b.sp)}) center/100% 100%"`:''}>${src(b.sp)?'':esc(b.title)}</span><span class="cover">${b.img?`<img src="${src(b.img)}" alt="">`:`<b>${esc(b.title)}</b><i>${esc(b.author)}</i>`}</span></button>`).join('')}</div></div><div id="info" aria-live="polite"></div><div class="bar mid"><a class="btn file" href="#/buku">+ tambah buku</a></div>`;
   const all=app.querySelectorAll('.bk');
+  all.forEach(el=>{const b=db.books[el.dataset.i],t=el.querySelector('.spine');
+    if(src(b.sp))return;
+    if(b.title.length>24)t.style.cssText='white-space:normal;line-height:15px;font-size:12px;padding:8px 7px';
+    if(src(b.img))coverColor(b.img,el)});
   all.forEach(el=>el.onclick=()=>{const open=!el.classList.contains('open');all.forEach(x=>x.classList.remove('open'));const b=db.books[el.dataset.i],n=$('#info');
     if(!open){n.innerHTML='';return}el.classList.add('open');
     n.innerHTML=`<article><h2>${esc(b.title)}</h2><small>${esc(b.author)} · ${esc(b.kind)} · ${'★'.repeat(b.rating)}</small><p>${esc(b.text)}</p><div class="bar"><a class="btn file" href="#/buku/${b.id}">edit</a><button id="del">hapus</button></div></article>`;
