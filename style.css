@@ -159,3 +159,11 @@ article.post.solo{display:block;max-width:600px}
 .post .komen p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .interaksi input,.interaksi textarea{margin-top:10px}
 .interaksi .kirim{margin-top:8px}
+
+/* papan di HP */
+@media(max-width:760px){
+.masonry:not(.free){grid-template-columns:1fr 1fr;gap:0 10px}
+.masonry .quote{font-size:17px;padding:18px 8px}
+.masonry .pin h2{font-size:17px}
+.grip{width:30px;height:30px}
+}
