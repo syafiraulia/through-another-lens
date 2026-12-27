@@ -1,6 +1,6 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,collection,doc,getDoc,getDocs,query,where,writeBatch} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,collection,doc,getDoc,getDocs,query,where,writeBatch,addDoc,deleteDoc,setDoc,increment,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const fb=initializeApp({apiKey:"AIzaSyB-MokVL6akgERZuxVl8t5Qv4AKui4yKW4",authDomain:"through-another-lens.firebaseapp.com",projectId:"through-another-lens",appId:"1:97828715121:web:560f60abfbac31a11bb9d0"});
 const auth=getAuth(fb),store=getFirestore(fb);
 const local=db, btn=document.getElementById('masuk');
@@ -79,3 +79,44 @@ onAuthStateChanged(auth,async user=>{
   document.body.classList.remove('loading');
   guard();route();
 });
+
+// suka, bagikan, komentar (tanpa login)
+window.interaksi=async id=>{
+  const box=document.createElement('section');box.className='interaksi';
+  box.innerHTML=`<div class="aksi"><button class="suka" aria-pressed="false">♡ suka <span></span></button><button class="sebar">bagikan</button></div>
+  <h2>komentar</h2><div class="daftar">memuat…</div>
+  <input type="text" class="nama" maxlength="40" placeholder="nama (boleh kosong)" aria-label="nama">
+  <textarea class="isi" maxlength="1000" rows="3" placeholder="tulis komentar" aria-label="komentar"></textarea>
+  <button class="kirim">kirim</button>`;
+  document.querySelector('.post>div')?.append(box);
+  const q=s=>box.querySelector(s),ref=doc(store,'suka',id),key='suka.'+id;
+  let liked=false,n=0;try{liked=!!localStorage.getItem(key)}catch(e){}
+  const paint=()=>{q('.suka').firstChild.textContent=(liked?'♥':'♡')+' suka ';q('.suka span').textContent=n||'';q('.suka').setAttribute('aria-pressed',liked)};
+  q('.suka').onclick=async()=>{
+    const d=liked?-1:1;q('.suka').disabled=true;
+    try{await setDoc(ref,{n:increment(d)},{merge:true});liked=!liked;n=Math.max(0,n+d);
+      try{liked?localStorage.setItem(key,'1'):localStorage.removeItem(key)}catch(e){}paint()}
+    catch(e){alert('Gagal menyimpan suka: '+e.code)}
+    q('.suka').disabled=false;
+  };
+  q('.sebar').onclick=()=>{const url=location.origin+location.pathname+'#/baca/'+id;
+    if(navigator.share)navigator.share({url}).catch(()=>{});
+    else navigator.clipboard.writeText(url).then(()=>q('.sebar').textContent='link tersalin')};
+  const list=async()=>{
+    try{
+      const snap=await getDocs(query(collection(store,'komentar'),where('post','==',id)));
+      const rows=snap.docs.map(s=>({id:s.id,...s.data()})).sort((a,b)=>(a.at?.seconds||0)-(b.at?.seconds||0));
+      q('.daftar').innerHTML=rows.length?rows.map(k=>`<div class="komen"><b>${esc(k.name||'anonim')}</b> <small>${k.at?k.at.toDate().toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):''}</small><p>${esc(k.text)}</p>${editor?`<button data-k="${k.id}">hapus</button>`:''}</div>`).join(''):'<small>belum ada komentar.</small>';
+      box.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{if(!confirm('Hapus komentar?'))return;
+        try{await deleteDoc(doc(store,'komentar',b.dataset.k));list()}catch(e){alert('Gagal menghapus: '+e.code)}});
+    }catch(e){q('.daftar').textContent='Komentar belum bisa dimuat.'}
+  };
+  q('.kirim').onclick=async()=>{
+    const text=q('.isi').value.trim();if(!text)return;q('.kirim').disabled=true;
+    try{await addDoc(collection(store,'komentar'),{post:id,name:q('.nama').value.trim(),text,at:serverTimestamp()});q('.isi').value='';await list()}
+    catch(e){alert('Komentar gagal dikirim: '+e.code)}
+    q('.kirim').disabled=false;
+  };
+  paint();list();
+  try{const s=await getDoc(ref);n=s.data()?.n||0;paint()}catch(e){}
+};

@@ -1,0 +1,19 @@
+    match /komentar/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['post','name','text','at'])
+        && request.resource.data.post is string && request.resource.data.post.size() < 40
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.text is string && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.at == request.time;
+      // ganti dengan email akun editormu
+      allow delete: if request.auth != null && request.auth.token.email == 'EMAILKAMU@gmail.com'
+        && request.auth.token.email_verified;
+    }
+    match /suka/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
+      allow update: if request.resource.data.keys().hasOnly(['n'])
+        && (request.resource.data.n == resource.data.n + 1 || request.resource.data.n == resource.data.n - 1)
+        && request.resource.data.n >= 0;
+    }

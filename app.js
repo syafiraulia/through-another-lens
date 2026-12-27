@@ -26,6 +26,7 @@ function read(id){
   const p=db.posts.find(x=>x.id===id); if(!p) return home();
   app.innerHTML=`<article class="post ${src(p.img)?'':'solo'}">${src(p.img)?`<figure><img src="${src(p.img)}" alt=""></figure>`:''}<div><h1>${esc(p.title)}</h1><small>${esc(p.date)}${p.status==='draft'?' · draft':''}</small><p class="sub">${esc(p.sub)}</p><p>${esc(p.body)}</p>
   <div class="bar"><a class="btn file" href="#/tulis/${p.id}">edit</a><button id="del">hapus</button></div></div></article>`;
+  if(p.status!=='draft')window.interaksi?.(p.id);
   $('#del').onclick=()=>{if(confirm('Hapus tulisan ini?')){db.posts=db.posts.filter(x=>x!==p);save();location.hash='#/papan'}};
 }
 function tabs(on){return `<div class="bar">${[['papan','beranda'],['tulis','tulis'],['quote','quote clip']].map(([k,l])=>`<button class="${k===on?'on':''}" onclick="location.hash='#/${k}'">${l}</button>`).join('')}</div>`}
@@ -69,15 +70,30 @@ async function arrange(){
       const n=e.shiftKey?10:1,p=pos[el.dataset.id];move(el,p[0]+d[0]*n,p[1]+d[1]*n);keep()};
   });
 }
+// video disimpan sebagai link saja
+function media(link){
+  let m;
+  if(m=link.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/))([\w-]{11})/))
+    return `<iframe class="${link.includes('/shorts/')?'tegak':''}" src="https://www.youtube.com/embed/${m[1]}" title="video" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+  if(m=link.match(/drive\.google\.com\/file\/d\/([\w-]+)/))
+    return `<iframe src="https://drive.google.com/file/d/${m[1]}/preview" title="video" allowfullscreen></iframe>`;
+  if(m=link.match(/vimeo\.com\/(\d+)/))
+    return `<iframe src="https://player.vimeo.com/video/${m[1]}" title="video" allowfullscreen></iframe>`;
+  if(/^(https:\/\/|video\/).+\.(mp4|webm)$/i.test(link))return `<video src="${esc(link)}" controls playsinline preload="metadata"></video>`;
+  return '';
+}
 function board(){
-  app.innerHTML=tabs('papan')+`<h2>papan through another lensku</h2>${line}<div class="bar"><label class="btn file">+ pin gambar<input id="pin" type="file" accept="image/*" hidden></label></div><div class="masonry">${
-  db.pins.map(x=>`<div class="pin"><img src="${src(x.img)}" alt="pin"><button class="x" data-p="${x.id}">hapus</button></div>`).join('')+
+  app.innerHTML=tabs('papan')+`<h2>papan through another lensku</h2>${line}<div class="bar"><label class="btn file">+ pin gambar<input id="pin" type="file" accept="image/*" hidden></label><button id="vid">+ pin video</button></div><div class="masonry">${
+  db.pins.map(x=>`<div class="pin">${x.video?media(x.video):`<img src="${src(x.img)}" alt="pin">`}<button class="x" data-p="${x.id}">hapus</button></div>`).join('')+
   db.posts.map(p=>`<div class="pin"><a href="#/baca/${p.id}" style="text-decoration:none">${p.img?`<img src="${src(p.img)}" alt="">`:''}<h2>${esc(p.title)}</h2></a><small>${p.status==='draft'?'draft':'terbit'}</small></div>`).join('')+
   db.quotes.map(q=>`<div class="pin"><div class="quote">${esc(q.text)}</div><div class="bar"><button data-e="${q.id}">edit</button><button data-d="${q.id}">hapus</button></div></div>`).join('')}</div>
   <div class="bar"><button id="exp">unduh cadangan</button><label class="btn" style="margin:0;display:inline-flex;align-items:center">pulihkan cadangan<input id="imp" type="file" accept=".json" hidden></label></div>`;
   app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(confirm('Hapus kutipan?')){db.quotes=db.quotes.filter(q=>q.id!==b.dataset.d);save();board()}});
   app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{location.hash='#/quote/'+b.dataset.e});
   arrange();
+  $('#vid').onclick=()=>{const v=(prompt('Tempel link video (YouTube, Google Drive, atau Vimeo):')||'').trim();if(!v)return;
+    if(!media(v))return alert('Link video tidak dikenali.');
+    db.pins.unshift({id:uid(),video:v});if(!save())db.pins.shift();board()};
   $('#pin').onchange=e=>{const f=e.target.files[0];if(f)readImage(f,d=>{db.pins.unshift({id:uid(),img:d});if(!save())db.pins.shift();board()})};
   app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{if(confirm('Hapus pin?')){db.pins=db.pins.filter(x=>x.id!==b.dataset.p);save();board()}});
   $('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='cadangan-through-another-lens.json';a.click()};

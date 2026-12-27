@@ -145,3 +145,17 @@ article.post.solo{display:block;max-width:600px}
 .arranging .pin:focus{outline:2px dashed #6f98b8;outline-offset:4px}
 .arranging .pin .bar,.arranging .pin .x{display:none!important}
 .grip{position:absolute;right:-8px;bottom:-8px;width:18px;height:18px;background:#6f98b8;border-radius:50%;cursor:nwse-resize}
+
+/* video di papan */
+.pin iframe,.pin video{width:100%;aspect-ratio:16/9;border:0;border-radius:16px;display:block;background:#000}
+.pin iframe.tegak{aspect-ratio:9/16}
+.arranging .pin iframe,.arranging .pin video{pointer-events:none}
+
+/* suka & komentar */
+.interaksi{margin-top:40px;border-top:1px solid #e6e6e6;padding-top:18px}
+.aksi{display:flex;gap:8px}
+.interaksi h2{margin:28px 0 10px}
+.komen{border-bottom:1px solid #eee;padding:10px 0}
+.post .komen p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.interaksi input,.interaksi textarea{margin-top:10px}
+.interaksi .kirim{margin-top:8px}
