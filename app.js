@@ -102,5 +102,16 @@ function about(edit){
   if(edit)$('#ab').value=db.about;
   $('#ed').onclick=()=>{if(edit){db.about=$('#ab').value;save()}about(!edit)};
 }
-function route(){const [r,id]=location.hash.slice(2).split('/');({baca:()=>read(id),papan:board,rak:shelf,buku:()=>book(id),tulis:()=>write(id),quote:()=>clip(id),scrapbook:scrap,tentang:()=>about(false)}[r]||home)();scrollTo(0,0)}
+const THEME={bg:'#fefaec',fg:'#4a4130',ac:'#6f98b8',fh:'Instrument Serif',fb:'Inter'};
+function applyTheme(){const t={...THEME,...db.theme},r=document.documentElement.style;
+  for(const k of ['bg','fg','ac'])r.setProperty('--'+k,t[k]);for(const k of ['fh','fb'])r.setProperty('--'+k,`'${t[k]}'`)}
+function look(){
+  const t={...THEME,...db.theme};
+  const pick=(k,l,list)=>`<label for="${k}">${l}</label><select id="${k}">${list.map(f=>`<option ${f===t[k]?'selected':''}>${f}</option>`).join('')}</select>`;
+  app.innerHTML=`<div class="form"><h1>tampilan</h1><p>Berlaku di browser ini saja.</p>${[['bg','Warna latar'],['fg','Warna tulisan'],['ac','Warna aksen']].map(([k,l])=>`<label for="${k}">${l}</label><input type="color" id="${k}" value="${esc(t[k])}">`).join('')}
+  ${pick('fh','Font judul',['Instrument Serif','Crayon','Special Elite','Playfair Display'])}${pick('fb','Font isi',['Inter','Source Serif 4','Courier Prime'])}<div class="bar"><button id="rs">kembali ke awal</button></div></div>`;
+  app.querySelectorAll('input,select').forEach(el=>el.oninput=()=>{db.theme={...db.theme,[el.id]:el.value};applyTheme();save()});
+  $('#rs').onclick=()=>{delete db.theme;save();applyTheme();look()};
+}
+function route(){applyTheme();const [r,id]=location.hash.slice(2).split('/');({baca:()=>read(id),papan:board,rak:shelf,tampilan:look,buku:()=>book(id),tulis:()=>write(id),quote:()=>clip(id),scrapbook:scrap,tentang:()=>about(false)}[r]||home)();scrollTo(0,0)}
 addEventListener('hashchange',route);route();

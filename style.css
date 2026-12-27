@@ -82,3 +82,12 @@ select{padding:10px;font:16px Inter,sans-serif}
 #info{text-align:center}
 @media(max-width:760px){.home{display:flex;flex-direction:column}.home>*{border:0!important;padding:0}.home>div:nth-child(2){order:-1}}
 @media(prefers-reduced-motion:reduce){.bk{transition:none}}
+
+/* tema */
+body{background:var(--bg);color:var(--fg);font-family:var(--fb),sans-serif}
+h1,h2,h3,.cr,.mini b,.cover b,input.title{font-family:var(--fh),serif}
+article p,.serif,textarea.body{font-family:var(--fb),serif}
+nav .logo,small{color:var(--ac)}
+button,.btn{background:var(--bg);color:var(--fg);border-color:var(--fg)}
+button.on{background:var(--fg);color:var(--bg)}
+input[type=color]{width:64px;height:44px;border:0;background:none}
