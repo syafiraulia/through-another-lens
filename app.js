@@ -247,6 +247,44 @@ function albumForm(id){
   $('#ok').onclick=()=>{const a={id:o?o.id:uid(),img};K.forEach(k=>a[k]=$('#m-'+k).value.trim());a.title=a.title||'tanpa judul';
     const old=db.albums||[];db.albums=o?old.map(x=>x===o?a:x):[a,...old];if(save())location.hash='#/musik';else db.albums=old};
 }
+// bagikan artikel
+async function storyImage(p){
+  await document.fonts.load('80px Crayon').catch(()=>{});
+  const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,1080,1920);x.textAlign='center';x.textBaseline='top';
+  let y=420;
+  if(src(p.img)){const i=new Image();i.src=p.img;try{await i.decode();const s=Math.min(i.width,i.height);x.drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,90,220,900,900);y=1180}catch(e){}}
+  const tulis=(t,font,color,gap,max)=>{x.font=font;x.fillStyle=color;let line='',n=0;
+    for(const w of String(t||'').split(/\s+/)){if(line&&x.measureText(line+' '+w).width>880){x.fillText(line,540,y);y+=gap;line=w;if(++n>=max)return}else line=line?line+' '+w:w}
+    if(line){x.fillText(line,540,y);y+=gap}};
+  tulis(p.title,'80px Crayon, cursive','#191919',100,3);y+=20;
+  tulis(p.sub,'38px Inter, sans-serif','#666',56,4);
+  x.font='48px Crayon, cursive';x.fillStyle='#6f98b8';x.fillText('through another lens',540,1760);
+  const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+  return new File([blob],'story.png',{type:'image/png'});
+}
+window.bagikan=id=>{
+  const p=db.posts.find(x=>x.id===id);if(!p)return;
+  const url=location.origin+location.pathname+'#/baca/'+id, text=encodeURIComponent(p.title+' '+url);
+  const d=document.createElement('dialog');d.className='detail share';
+  d.innerHTML=`<button class="tutup" aria-label="tutup">✕</button><h2>bagikan</h2>
+  <button class="ig" disabled>menyiapkan gambar…</button>
+  <a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${text}">WhatsApp</a>
+  <a class="btn" target="_blank" rel="noopener" href="https://www.threads.net/intent/post?text=${text}">Threads</a>
+  <a class="btn" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=${text}">X</a>
+  <button class="salin">salin link</button><button class="lain">lainnya</button><small></small>`;
+  document.body.append(d);d.showModal();d.onclose=()=>d.remove();
+  const q=s=>d.querySelector(s),info=t=>q('small').textContent=t;
+  const salin=()=>navigator.clipboard.writeText(url).then(()=>info('link tersalin'),()=>info(url));
+  q('.tutup').onclick=()=>d.close();q('.salin').onclick=salin;
+  if(navigator.share)q('.lain').onclick=()=>navigator.share({title:p.title,url}).catch(()=>{});else q('.lain').remove();
+  storyImage(p).then(file=>{
+    const b=q('.ig');b.disabled=false;b.textContent='Instagram Story';
+    b.onclick=()=>{salin();
+      if(navigator.canShare?.({files:[file]}))navigator.share({files:[file]}).catch(()=>{});
+      else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='story.png';a.click();info('gambar terunduh, link tersalin')}};
+  }).catch(()=>q('.ig').textContent='gambar gagal dibuat');
+};
 function route(){applyTheme();customFont();logoFont();const [r,id]=location.hash.slice(2).split('/');({baca:()=>read(id),papan:board,rak:shelf,tampilan:look,buku:()=>book(id),tulis:()=>write(id),quote:()=>clip(id),tentang:()=>about(false),musik:music,album:()=>albumForm(id)}[r]||home)();scrollTo(0,0)}
 addEventListener('hashchange',route);route();
 

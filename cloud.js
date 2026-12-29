@@ -101,9 +101,7 @@ window.interaksi=async id=>{
     catch(e){alert('Gagal menyimpan suka: '+e.code)}
     q('.suka').disabled=false;
   };
-  q('.sebar').onclick=()=>{const url=location.origin+location.pathname+'#/baca/'+id;
-    if(navigator.share)navigator.share({url}).catch(()=>{});
-    else navigator.clipboard.writeText(url).then(()=>q('.sebar').textContent='link tersalin')};
+  q('.sebar').onclick=()=>window.bagikan(id);
   const list=async()=>{
     try{
       const snap=await getDocs(query(collection(store,'komentar'),where('post','==',id)));

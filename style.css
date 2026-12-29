@@ -191,3 +191,7 @@ article.post.solo{display:block;max-width:600px}
 #player audio{width:100%;display:block}
 .detail{scrollbar-width:none}
 .detail::-webkit-scrollbar{display:none}
+
+/* menu bagikan */
+.detail.share{background:#fff}
+.share .btn,.share button:not(.tutup){display:flex;align-items:center;justify-content:center;width:100%;margin:8px 0;text-decoration:none}
