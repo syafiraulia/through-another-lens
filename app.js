@@ -291,5 +291,5 @@ addEventListener('hashchange',route);route();
 const find=()=>{const v=$('#q').value.toLowerCase();document.querySelectorAll('.pin').forEach(p=>p.hidden=!p.textContent.toLowerCase().includes(v))};
 $('#q').oninput=find;
 $('#cari').onclick=()=>{const q=$('#q');q.hidden=!q.hidden;if(!q.hidden){location.hash='#/';q.focus()}else q.value='';find()};
-$('#bagi').onclick=()=>{const url='https://syafiraulia.github.io/through-another-lens';if(navigator.share)navigator.share({url}).catch(()=>{});else navigator.clipboard.writeText(url).then(()=>$('#bagi').textContent='tersalin')};
+$('#bagi').onclick=()=>{const [r,id]=location.hash.slice(2).split('/');if(r==='baca'&&db.posts.some(p=>p.id===id))return window.bagikan(id);const url='https://syafiraulia.github.io/through-another-lens';if(navigator.share)navigator.share({url}).catch(()=>{});else navigator.clipboard.writeText(url).then(()=>$('#bagi').textContent='tersalin')};
 $('#masuk').onclick=()=>$('#masuk').textContent='segera hadir';
